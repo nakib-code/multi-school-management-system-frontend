@@ -3,6 +3,7 @@
 import { Download, FileDown, Printer } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/providers/language-provider";
 
 export interface PrintableSchoolHeader {
   name: string;
@@ -118,9 +119,10 @@ export function PrintableReportSheet({
   toolbarExtra,
   csvExport,
   defaultOrientation = "portrait",
-  leftSignatureLabel = "হিসাবরক্ষক / দায়িত্বশীল (Accountant)",
-  rightSignatureLabel = "মুহতামিম / অধ্যক্ষ / পরিচালক (Principal)",
+  leftSignatureLabel,
+  rightSignatureLabel,
 }: PrintableReportSheetProps) {
+  const { lang, t } = useLanguage();
   const [orientation, setOrientation] =
     useState<PrintOrientation>(defaultOrientation);
 
@@ -128,14 +130,22 @@ export function PrintableReportSheet({
     setOrientation(defaultOrientation);
   }, [defaultOrientation]);
 
-  const generatedAt = new Date().toLocaleString("en-BD", {
-    timeZone: "Asia/Dhaka",
-    year: "numeric",
-    month: "short",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  const resolvedLeftSig =
+    leftSignatureLabel ?? t("হিসাবরক্ষক / দায়িত্বশীল", "Accountant");
+  const resolvedRightSig =
+    rightSignatureLabel ?? t("মুহতামিম / অধ্যক্ষ / পরিচালক", "Principal / Muhtamim");
+
+  const generatedAt = new Date().toLocaleString(
+    lang === "bn" ? "bn-BD" : "en-BD",
+    {
+      timeZone: "Asia/Dhaka",
+      year: "numeric",
+      month: "short",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    },
+  );
 
   return (
     <div className="space-y-4">
@@ -155,7 +165,7 @@ export function PrintableReportSheet({
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              Portrait
+              {t("লম্বালম্বি (Portrait)", "Portrait")}
             </button>
             <button
               type="button"
@@ -166,7 +176,7 @@ export function PrintableReportSheet({
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              Landscape
+              {t("আড়াআড়ি (Landscape)", "Landscape")}
             </button>
           </fieldset>
           {csvExport && (
@@ -177,7 +187,7 @@ export function PrintableReportSheet({
               className="gap-1.5"
             >
               <Download className="h-4 w-4" />
-              Export CSV
+              {t("CSV এক্সপোর্ট", "Export CSV")}
             </Button>
           )}
           <Button
@@ -186,7 +196,8 @@ export function PrintableReportSheet({
             className="gap-1.5"
           >
             <FileDown className="h-4 w-4" />
-            Export PDF ({orientation === "landscape" ? "A4 Wide" : "A4"})
+            {t("PDF প্রিন্ট", "Export PDF")} (
+            {orientation === "landscape" ? "A4 Wide" : "A4"})
           </Button>
         </div>
       </div>
@@ -208,13 +219,16 @@ export function PrintableReportSheet({
             )}
             <div>
               <h2 className="text-xl font-bold tracking-tight">
-                {school?.name ?? "Institution Accounting Report"}
+                {school?.name ??
+                  t("প্রতিষ্ঠানের হিসাব প্রতিবেদন", "Institution Accounting Report")}
               </h2>
               {(school?.address || school?.phone) && (
                 <p className="text-xs text-muted-foreground">
                   {[
                     school.address,
-                    school.phone ? `Phone: ${school.phone}` : null,
+                    school.phone
+                      ? `${t("ফোন", "Phone")}: ${school.phone}`
+                      : null,
                   ]
                     .filter(Boolean)
                     .join(" • ")}
@@ -246,8 +260,8 @@ export function PrintableReportSheet({
           )}
 
           <p className="text-[11px] text-muted-foreground">
-            Generated: {generatedAt} (BDT)
-            {generatedBy ? ` • By: ${generatedBy}` : ""}
+            {t("তৈরির সময়", "Generated")}: {generatedAt} (BDT)
+            {generatedBy ? ` • ${t("প্রস্তুতকারক", "By")}: ${generatedBy}` : ""}
           </p>
         </div>
 
@@ -265,12 +279,12 @@ export function PrintableReportSheet({
         <div className="grid grid-cols-2 gap-8 pt-10 text-center text-xs">
           <div>
             <div className="mx-auto w-56 border-t border-slate-400 pt-1.5 font-medium">
-              {leftSignatureLabel}
+              {resolvedLeftSig}
             </div>
           </div>
           <div>
             <div className="mx-auto w-56 border-t border-slate-400 pt-1.5 font-medium">
-              {rightSignatureLabel}
+              {resolvedRightSig}
             </div>
           </div>
         </div>
@@ -280,12 +294,13 @@ export function PrintableReportSheet({
 }
 
 export function PrintReceiptButton({
-  label = "Print / Save PDF",
+  label,
   orientation = "portrait",
 }: {
   label?: string;
   orientation?: PrintOrientation;
 }) {
+  const { t } = useLanguage();
   return (
     <Button
       type="button"
@@ -293,7 +308,7 @@ export function PrintReceiptButton({
       className="gap-1.5"
     >
       <Printer className="h-4 w-4" />
-      {label}
+      {label ?? t("প্রিন্ট / PDF সংরক্ষণ", "Print / Save PDF")}
     </Button>
   );
 }

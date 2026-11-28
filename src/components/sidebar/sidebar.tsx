@@ -30,7 +30,9 @@ import {
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { LanguageSwitcher } from "@/components/shared/language-switcher";
 import { useAuth } from "@/providers/auth-provider";
+import { useLanguage } from "@/providers/language-provider";
 import { SidebarItem } from "./sidebar-item";
 
 interface SidebarProps {
@@ -40,6 +42,7 @@ interface SidebarProps {
 
 interface NavItem {
   label: string;
+  labelBn: string;
   href: string;
   icon: typeof LayoutDashboard;
   exact?: boolean;
@@ -55,43 +58,56 @@ const navigationByRole: Record<string, NavItem[]> = {
   SUPER_ADMIN: [
     {
       label: "Dashboard",
+      labelBn: "ড্যাশবোর্ড",
       href: "/dashboard/super-admin",
       icon: LayoutDashboard,
       exact: true,
     },
     {
       label: "Institutions",
+      labelBn: "প্রতিষ্ঠানসমূহ",
       href: "/dashboard/super-admin/schools",
       icon: Building2,
     },
-    { label: "Users", href: "/dashboard/super-admin/users", icon: Users },
+    {
+      label: "Users",
+      labelBn: "ব্যবহারকারী",
+      href: "/dashboard/super-admin/users",
+      icon: Users,
+    },
     {
       label: "Packages",
+      labelBn: "প্যাকেজসমূহ",
       href: "/dashboard/super-admin/packages",
       icon: Package,
     },
     {
       label: "Subscriptions",
+      labelBn: "সাবস্ক্রিপশন",
       href: "/dashboard/super-admin/subscriptions",
       icon: CreditCard,
     },
     {
       label: "Payments",
+      labelBn: "পেমেন্টসমূহ",
       href: "/dashboard/super-admin/payments",
       icon: Wallet,
     },
     {
       label: "Reports",
+      labelBn: "রিপোর্ট",
       href: "/dashboard/super-admin/reports",
       icon: BarChart3,
     },
     {
       label: "Platform Audit Logs",
+      labelBn: "প্ল্যাটফর্ম অডিট লগ",
       href: "/dashboard/super-admin/audit-logs",
       icon: ScrollText,
     },
     {
       label: "Settings",
+      labelBn: "সেটিংস",
       href: "/dashboard/super-admin/settings",
       icon: Settings,
     },
@@ -99,221 +115,326 @@ const navigationByRole: Record<string, NavItem[]> = {
   ADMIN: [
     {
       label: "Dashboard",
+      labelBn: "ড্যাশবোর্ড",
       href: "/dashboard/admin",
       icon: LayoutDashboard,
       exact: true,
     },
     {
       label: "Admissions",
+      labelBn: "ভর্তি আবেদন",
       href: "/dashboard/admin/admissions",
       icon: UserPlus,
     },
     {
       label: "Students",
+      labelBn: "শিক্ষার্থী",
       href: "/dashboard/admin/students",
       icon: GraduationCap,
     },
     {
       label: "Enrollments",
+      labelBn: "এনরোলমেন্ট",
       href: "/dashboard/admin/enrollments",
       icon: FileCheck,
     },
-    { label: "Teachers", href: "/dashboard/admin/teachers", icon: Users },
-    { label: "Managers", href: "/dashboard/admin/managers", icon: ShieldCheck },
+    {
+      label: "Teachers",
+      labelBn: "শিক্ষকবৃন্দ",
+      href: "/dashboard/admin/teachers",
+      icon: Users,
+    },
+    {
+      label: "Managers",
+      labelBn: "ম্যানেজার",
+      href: "/dashboard/admin/managers",
+      icon: ShieldCheck,
+    },
     {
       label: "Guardians",
+      labelBn: "অভিভাবক",
       href: "/dashboard/admin/guardians",
       icon: HeartHandshake,
     },
     {
       label: "Classes & Sections",
+      labelBn: "শ্রেণি ও শাখা",
       href: "/dashboard/admin/classes",
       icon: BookOpen,
     },
     {
       label: "Class Routine",
+      labelBn: "ক্লাস রুটিন",
       href: "/dashboard/admin/routine",
       icon: CalendarCheck,
     },
     {
       label: "Subjects",
+      labelBn: "বিষয়সমূহ",
       href: "/dashboard/admin/subjects",
       icon: ClipboardList,
     },
     {
       label: "Attendance",
+      labelBn: "হাজিরা",
       href: "/dashboard/admin/attendance",
       icon: CalendarCheck,
     },
     {
       label: "Daily Diary",
+      labelBn: "দৈনিক ডায়েরি",
       href: "/dashboard/admin/diary",
       icon: BookOpen,
     },
-    { label: "Exams", href: "/dashboard/admin/exams", icon: FileText },
-    { label: "Results", href: "/dashboard/admin/results", icon: Award },
+    {
+      label: "Exams",
+      labelBn: "পরীক্ষা",
+      href: "/dashboard/admin/exams",
+      icon: FileText,
+    },
+    {
+      label: "Results",
+      labelBn: "ফলাফল",
+      href: "/dashboard/admin/results",
+      icon: Award,
+    },
     {
       label: "Fees & Payments",
+      labelBn: "ফি ও পেমেন্ট",
       href: "/dashboard/admin/fees",
       icon: CreditCard,
     },
     {
       label: "Teacher Salaries",
+      labelBn: "শিক্ষক বেতন",
       href: "/dashboard/admin/salaries",
       icon: Wallet,
     },
     {
-      label: "আয়ের হিসাব",
+      label: "Income Hub",
+      labelBn: "আয়ের হিসাব",
       href: "/dashboard/admin/income",
       icon: TrendingUp,
     },
     {
-      label: "কাস্টম বিল / খরচ",
+      label: "Custom Expenses",
+      labelBn: "কাস্টম বিল / খরচ",
       href: "/dashboard/admin/custom-expenses",
       icon: Receipt,
     },
     {
       label: "Hefz & Najera",
+      labelBn: "হিফজ ও নাজেরা",
       href: "/dashboard/admin/hefz",
       icon: BookOpenCheck,
     },
     {
       label: "Audit Logs",
+      labelBn: "অডিট লগ",
       href: "/dashboard/admin/audit-logs",
       icon: ScrollText,
     },
     {
       label: "Subscription",
+      labelBn: "সাবস্ক্রিপশন",
       href: "/dashboard/admin/subscription/payment",
       icon: Package,
     },
     {
       label: "Reports",
+      labelBn: "রিপোর্ট",
       href: "/dashboard/admin/reports",
       icon: BarChart3,
     },
-    { label: "Settings", href: "/dashboard/admin/settings", icon: Settings },
+    {
+      label: "Settings",
+      labelBn: "সেটিংস",
+      href: "/dashboard/admin/settings",
+      icon: Settings,
+    },
   ],
   MANAGER: [
     {
       label: "Dashboard",
+      labelBn: "ড্যাশবোর্ড",
       href: "/dashboard/manager",
       icon: LayoutDashboard,
       exact: true,
     },
     {
       label: "Admissions",
+      labelBn: "ভর্তি আবেদন",
       href: "/dashboard/manager/admissions",
       icon: UserPlus,
     },
     {
       label: "Students",
+      labelBn: "শিক্ষার্থী",
       href: "/dashboard/manager/students",
       icon: GraduationCap,
     },
     {
       label: "Enrollments",
+      labelBn: "এনরোলমেন্ট",
       href: "/dashboard/manager/enrollments",
       icon: FileCheck,
     },
-    { label: "Teachers", href: "/dashboard/manager/teachers", icon: Users },
+    {
+      label: "Teachers",
+      labelBn: "শিক্ষকবৃন্দ",
+      href: "/dashboard/manager/teachers",
+      icon: Users,
+    },
     {
       label: "Guardians",
+      labelBn: "অভিভাবক",
       href: "/dashboard/manager/guardians",
       icon: HeartHandshake,
     },
     {
       label: "Classes & Sections",
+      labelBn: "শ্রেণি ও শাখা",
       href: "/dashboard/manager/classes",
       icon: BookOpen,
     },
     {
       label: "Class Routine",
+      labelBn: "ক্লাস রুটিন",
       href: "/dashboard/manager/routine",
       icon: CalendarCheck,
     },
     {
       label: "Subjects",
+      labelBn: "বিষয়সমূহ",
       href: "/dashboard/manager/subjects",
       icon: ClipboardList,
     },
     {
       label: "Attendance",
+      labelBn: "হাজিরা",
       href: "/dashboard/manager/attendance",
       icon: CalendarCheck,
     },
     {
       label: "Daily Diary",
+      labelBn: "দৈনিক ডায়েরি",
       href: "/dashboard/manager/diary",
       icon: BookOpen,
     },
-    { label: "Exams", href: "/dashboard/manager/exams", icon: FileText },
-    { label: "Results", href: "/dashboard/manager/results", icon: Award },
+    {
+      label: "Exams",
+      labelBn: "পরীক্ষা",
+      href: "/dashboard/manager/exams",
+      icon: FileText,
+    },
+    {
+      label: "Results",
+      labelBn: "ফলাফল",
+      href: "/dashboard/manager/results",
+      icon: Award,
+    },
     {
       label: "Fees & Payments",
+      labelBn: "ফি ও পেমেন্ট",
       href: "/dashboard/manager/fees",
       icon: CreditCard,
     },
     {
       label: "Teacher Salaries",
+      labelBn: "শিক্ষক বেতন",
       href: "/dashboard/manager/salaries",
       icon: Wallet,
     },
     {
-      label: "আয়ের হিসাব",
+      label: "Income Hub",
+      labelBn: "আয়ের হিসাব",
       href: "/dashboard/manager/income",
       icon: TrendingUp,
     },
     {
-      label: "কাস্টম বিল / খরচ",
+      label: "Custom Expenses",
+      labelBn: "কাস্টম বিল / খরচ",
       href: "/dashboard/manager/custom-expenses",
       icon: Receipt,
     },
     {
       label: "Hefz & Najera",
+      labelBn: "হিফজ ও নাজেরা",
       href: "/dashboard/manager/hefz",
       icon: BookOpenCheck,
     },
     {
       label: "Reports",
+      labelBn: "রিপোর্ট",
       href: "/dashboard/manager/reports",
       icon: BarChart3,
     },
-    { label: "Settings", href: "/dashboard/manager/settings", icon: Settings },
+    {
+      label: "Settings",
+      labelBn: "সেটিংস",
+      href: "/dashboard/manager/settings",
+      icon: Settings,
+    },
   ],
   TEACHER: [
     {
       label: "Dashboard",
+      labelBn: "ড্যাশবোর্ড",
       href: "/dashboard/teacher",
       icon: LayoutDashboard,
       exact: true,
     },
-    { label: "My Classes", href: "/dashboard/teacher/classes", icon: BookOpen },
+    {
+      label: "My Classes",
+      labelBn: "আমার ক্লাস",
+      href: "/dashboard/teacher/classes",
+      icon: BookOpen,
+    },
     {
       label: "My Timetable",
+      labelBn: "আমার রুটিন",
       href: "/dashboard/teacher/routine",
       icon: CalendarCheck,
     },
     {
       label: "Students",
+      labelBn: "শিক্ষার্থী",
       href: "/dashboard/teacher/students",
       icon: GraduationCap,
     },
     {
       label: "Attendance",
+      labelBn: "হাজিরা",
       href: "/dashboard/teacher/attendance",
       icon: CalendarCheck,
     },
     {
       label: "Daily Diary",
+      labelBn: "দৈনিক ডায়েরি",
       href: "/dashboard/teacher/diary",
       icon: BookOpen,
     },
-    { label: "Exams", href: "/dashboard/teacher/exams", icon: FileText },
-    { label: "Results", href: "/dashboard/teacher/results", icon: Award },
-    { label: "My Salaries", href: "/dashboard/teacher/salaries", icon: Wallet },
+    {
+      label: "Exams",
+      labelBn: "পরীক্ষা",
+      href: "/dashboard/teacher/exams",
+      icon: FileText,
+    },
+    {
+      label: "Results",
+      labelBn: "ফলাফল",
+      href: "/dashboard/teacher/results",
+      icon: Award,
+    },
+    {
+      label: "My Salaries",
+      labelBn: "আমার বেতন",
+      href: "/dashboard/teacher/salaries",
+      icon: Wallet,
+    },
     {
       label: "Hefz & Najera",
+      labelBn: "হিফজ ও নাজেরা",
       href: "/dashboard/teacher/hefz",
       icon: BookOpenCheck,
     },
@@ -321,39 +442,56 @@ const navigationByRole: Record<string, NavItem[]> = {
   STUDENT: [
     {
       label: "Dashboard",
+      labelBn: "ড্যাশবোর্ড",
       href: "/dashboard/student",
       icon: LayoutDashboard,
       exact: true,
     },
     {
       label: "My Profile",
+      labelBn: "আমার প্রোফাইল",
       href: "/dashboard/student/profile",
       icon: UserCheck,
     },
     {
       label: "Class Routine",
+      labelBn: "ক্লাস রুটিন",
       href: "/dashboard/student/routine",
       icon: CalendarCheck,
     },
     {
       label: "Attendance",
+      labelBn: "হাজিরা",
       href: "/dashboard/student/attendance",
       icon: CalendarCheck,
     },
     {
       label: "Daily Diary",
+      labelBn: "দৈনিক ডায়েরি",
       href: "/dashboard/student/diary",
       icon: BookOpen,
     },
-    { label: "Exams", href: "/dashboard/student/exams", icon: FileText },
-    { label: "Results", href: "/dashboard/student/results", icon: Award },
+    {
+      label: "Exams",
+      labelBn: "পরীক্ষা",
+      href: "/dashboard/student/exams",
+      icon: FileText,
+    },
+    {
+      label: "Results",
+      labelBn: "ফলাফল",
+      href: "/dashboard/student/results",
+      icon: Award,
+    },
     {
       label: "Fees & Payments",
+      labelBn: "ফি ও পেমেন্ট",
       href: "/dashboard/student/fees",
       icon: CreditCard,
     },
     {
       label: "Hefz Progress",
+      labelBn: "হিফজ অগ্রগতি",
       href: "/dashboard/student/hefz",
       icon: BookOpenCheck,
     },
@@ -361,34 +499,50 @@ const navigationByRole: Record<string, NavItem[]> = {
   GUARDIAN: [
     {
       label: "Dashboard",
+      labelBn: "ড্যাশবোর্ড",
       href: "/dashboard/guardian",
       icon: LayoutDashboard,
       exact: true,
     },
     {
       label: "Class Routine",
+      labelBn: "ক্লাস রুটিন",
       href: "/dashboard/guardian/routine",
       icon: CalendarCheck,
     },
     {
       label: "Attendance",
+      labelBn: "হাজিরা",
       href: "/dashboard/guardian/attendance",
       icon: CalendarCheck,
     },
     {
       label: "Daily Diary",
+      labelBn: "দৈনিক ডায়েরি",
       href: "/dashboard/guardian/diary",
       icon: BookOpen,
     },
-    { label: "Exams", href: "/dashboard/guardian/exams", icon: FileText },
-    { label: "Results", href: "/dashboard/guardian/results", icon: Award },
+    {
+      label: "Exams",
+      labelBn: "পরীক্ষা",
+      href: "/dashboard/guardian/exams",
+      icon: FileText,
+    },
+    {
+      label: "Results",
+      labelBn: "ফলাফল",
+      href: "/dashboard/guardian/results",
+      icon: Award,
+    },
     {
       label: "Fees & Payments",
+      labelBn: "ফি ও পেমেন্ট",
       href: "/dashboard/guardian/fees",
       icon: CreditCard,
     },
     {
       label: "Hefz Progress",
+      labelBn: "হিফজ অগ্রগতি",
       href: "/dashboard/guardian/hefz",
       icon: BookOpenCheck,
     },
@@ -408,6 +562,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuth();
+  const { t } = useLanguage();
 
   const rawNavigation = user ? (navigationByRole[user.role] ?? []) : [];
   const navigation = rawNavigation.filter((item) => {
@@ -427,10 +582,10 @@ export function Sidebar({ open, onClose }: SidebarProps) {
   const handleLogout = async () => {
     try {
       await logout();
-      toast.success("Logged out successfully");
+      toast.success(t("সফলভাবে লগআউট হয়েছে", "Logged out successfully"));
       router.replace("/auth/login");
     } catch {
-      toast.error("Logout failed");
+      toast.error(t("লগআউট ব্যর্থ হয়েছে", "Logout failed"));
     }
   };
 
@@ -462,7 +617,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
             <div>
               <p className="text-sm font-bold">MadrasaOS</p>
               <p className="text-[11px] text-muted-foreground">
-                Management System
+                {t("ম্যানেজমেন্ট সিস্টেম", "Management System")}
               </p>
             </div>
           </Link>
@@ -505,7 +660,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
                 <SidebarItem
                   key={item.href}
                   href={item.href}
-                  label={item.label}
+                  label={t(item.labelBn, item.label)}
                   icon={item.icon}
                   active={isActive}
                   onClick={onClose}
@@ -515,14 +670,20 @@ export function Sidebar({ open, onClose }: SidebarProps) {
           </div>
         </nav>
 
-        <div className="border-t p-3">
+        <div className="space-y-2 border-t p-3">
+          <div className="flex items-center justify-between px-1 lg:hidden">
+            <span className="text-xs font-medium text-muted-foreground">
+              {t("ভাষা", "Language")}
+            </span>
+            <LanguageSwitcher compact />
+          </div>
           <button
             type="button"
             onClick={handleLogout}
             className="flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
           >
             <LogOut className="h-4 w-4" />
-            Logout
+            {t("লগআউট", "Logout")}
           </button>
         </div>
       </aside>

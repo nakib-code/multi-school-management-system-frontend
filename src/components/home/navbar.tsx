@@ -3,16 +3,19 @@
 import { GraduationCap, Menu, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { LanguageSwitcher } from "@/components/shared/language-switcher";
+import { useLanguage } from "@/providers/language-provider";
 
 const navItems = [
-  { label: "Home", href: "/#home" },
-  { label: "Modules", href: "/#modules" },
-  { label: "How It Works", href: "/#how-it-works" },
-  { label: "Pricing", href: "/#pricing" },
+  { labelBn: "হোম", labelEn: "Home", href: "/#home" },
+  { labelBn: "মডিউলসমূহ", labelEn: "Modules", href: "/#modules" },
+  { labelBn: "কীভাবে কাজ করে", labelEn: "How It Works", href: "/#how-it-works" },
+  { labelBn: "প্যাকেজ ও মূল্য", labelEn: "Pricing", href: "/#pricing" },
 ];
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
+  const { t } = useLanguage();
   const closeMenu = () => setIsOpen(false);
 
   return (
@@ -32,7 +35,7 @@ export default function Navbar() {
               Madrasa<span className="text-[#00d2c4]">OS</span>
             </p>
             <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-white/50">
-              Management Platform
+              {t("ম্যানেজমেন্ট প্ল্যাটফর্ম", "Management Platform")}
             </p>
           </div>
         </Link>
@@ -43,40 +46,44 @@ export default function Navbar() {
         >
           {navItems.map((item) => (
             <Link
-              key={item.label}
+              key={item.href}
               href={item.href}
               className="relative py-2 text-sm font-medium text-white/75 transition-colors hover:text-[#00d2c4]"
             >
-              {item.label}
+              {t(item.labelBn, item.labelEn)}
             </Link>
           ))}
         </nav>
 
         <div className="hidden items-center gap-3 md:flex">
+          <LanguageSwitcher compact className="border-white/15 bg-white/10" />
           <Link
             href="/auth/login"
             className="rounded-full px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10"
           >
-            Login
+            {t("লগইন", "Login")}
           </Link>
 
           <Link
             href="/auth/school-register"
             className="rounded-full bg-[#00d2c4] px-6 py-2.5 text-sm font-bold text-[#061842] shadow-lg shadow-cyan-500/20 transition hover:bg-[#00bcaf]"
           >
-            Register Institution
+            {t("প্রতিষ্ঠান নিবন্ধন", "Register Institution")}
           </Link>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setIsOpen((value) => !value)}
-          aria-label={isOpen ? "Close menu" : "Open menu"}
-          aria-expanded={isOpen}
-          className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 text-white transition hover:bg-white/10 md:hidden"
-        >
-          {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
+        <div className="flex items-center gap-2 md:hidden">
+          <LanguageSwitcher compact className="border-white/15 bg-white/10" />
+          <button
+            type="button"
+            onClick={() => setIsOpen((value) => !value)}
+            aria-label={isOpen ? "Close menu" : "Open menu"}
+            aria-expanded={isOpen}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 text-white transition hover:bg-white/10"
+          >
+            {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
       </div>
 
       {isOpen && (
@@ -87,12 +94,12 @@ export default function Navbar() {
           >
             {navItems.map((item) => (
               <Link
-                key={item.label}
+                key={item.href}
                 href={item.href}
                 onClick={closeMenu}
                 className="rounded-lg px-3 py-3 text-sm font-medium text-white/80 transition hover:bg-white/10 hover:text-[#00d2c4]"
               >
-                {item.label}
+                {t(item.labelBn, item.labelEn)}
               </Link>
             ))}
 
@@ -102,7 +109,7 @@ export default function Navbar() {
                 onClick={closeMenu}
                 className="flex h-11 items-center justify-center rounded-full border border-white/15 text-sm font-semibold text-white transition hover:bg-white/10"
               >
-                Login
+                {t("লগইন", "Login")}
               </Link>
 
               <Link
@@ -110,7 +117,7 @@ export default function Navbar() {
                 onClick={closeMenu}
                 className="flex h-11 items-center justify-center rounded-full bg-[#00d2c4] text-sm font-bold text-[#061842] transition hover:bg-[#00bcaf]"
               >
-                Register Institution
+                {t("প্রতিষ্ঠান নিবন্ধন", "Register Institution")}
               </Link>
             </div>
           </nav>

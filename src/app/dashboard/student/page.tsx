@@ -16,9 +16,11 @@ import { useStudentFees } from "@/features/fees/hooks";
 import { useResults } from "@/features/results/hooks";
 import { useMyStudentProfile } from "@/features/students/hooks";
 import { useAuth } from "@/providers/auth-provider";
+import { useLanguage } from "@/providers/language-provider";
 
 export default function StudentDashboardPage() {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const schoolId = user?.schoolId ?? 0;
 
   const profileQuery = useMyStudentProfile(schoolId);
@@ -27,7 +29,11 @@ export default function StudentDashboardPage() {
   const feesQuery = useStudentFees(schoolId);
 
   if (profileQuery.isLoading) {
-    return <LoadingState message="Loading student portal..." />;
+    return (
+      <LoadingState
+        message={t("শিক্ষার্থী পোর্টাল লোড হচ্ছে...", "Loading student portal...")}
+      />
+    );
   }
 
   const profile = profileQuery.data;
@@ -36,31 +42,34 @@ export default function StudentDashboardPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">
-          Welcome,{" "}
+          {t("স্বাগতম", "Welcome")},{" "}
           {profile
             ? `${profile.firstName} ${profile.lastName ?? ""}`
             : user?.name}
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
           {profile
-            ? `Student ID: ${profile.studentId}`
-            : "View your attendance, exams, results, fees, and Hefz progress."}
+            ? `${t("শিক্ষার্থী আইডি", "Student ID")}: ${profile.studentId}`
+            : t(
+                "আপনার হাজিরা, পরীক্ষা, ফলাফল, ফি এবং হিফজ অগ্রগতি দেখুন।",
+                "View your attendance, exams, results, fees, and Hefz progress.",
+              )}
         </p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <DashboardCard
-          title="Attendance Logs"
+          title={t("হাজিরা রেকর্ড", "Attendance Logs")}
           value={attendanceQuery.data?.length ?? 0}
           icon={CalendarCheck}
         />
         <DashboardCard
-          title="Published Results"
+          title={t("প্রকাশিত ফলাফল", "Published Results")}
           value={resultsQuery.data?.length ?? 0}
           icon={Award}
         />
         <DashboardCard
-          title="Fee Invoices"
+          title={t("ফি ইনভয়েস", "Fee Invoices")}
           value={feesQuery.data?.length ?? 0}
           icon={CreditCard}
         />
@@ -69,32 +78,32 @@ export default function StudentDashboardPage() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {[
           {
-            label: "My Profile",
+            label: t("আমার প্রোফাইল", "My Profile"),
             href: "/dashboard/student/profile",
             icon: UserCheck,
           },
           {
-            label: "Attendance History",
+            label: t("হাজিরা ইতিহাস", "Attendance History"),
             href: "/dashboard/student/attendance",
             icon: CalendarCheck,
           },
           {
-            label: "Exam Schedules",
+            label: t("পরীক্ষার সময়সূচি", "Exam Schedules"),
             href: "/dashboard/student/exams",
             icon: FileText,
           },
           {
-            label: "Results & GPA",
+            label: t("ফলাফল ও জিপিএ", "Results & GPA"),
             href: "/dashboard/student/results",
             icon: Award,
           },
           {
-            label: "Fees & Payments",
+            label: t("ফি ও পেমেন্ট", "Fees & Payments"),
             href: "/dashboard/student/fees",
             icon: CreditCard,
           },
           {
-            label: "Hefz Progress",
+            label: t("হিফজ অগ্রগতি", "Hefz Progress"),
             href: "/dashboard/student/hefz",
             icon: BookOpenCheck,
           },

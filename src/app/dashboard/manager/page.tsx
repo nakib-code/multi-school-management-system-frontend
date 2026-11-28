@@ -19,15 +19,28 @@ import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading";
 import { useDashboard } from "@/features/dashboard/hooks";
 import { getApiErrorMessage } from "@/lib/api";
+import { useLanguage } from "@/providers/language-provider";
 
 export default function ManagerDashboardPage() {
+  const { t } = useLanguage();
   const { data, isLoading, isError, error, refetch } = useDashboard();
 
-  if (isLoading) return <LoadingState message="Loading manager dashboard..." />;
+  if (isLoading)
+    return (
+      <LoadingState
+        message={t(
+          "ম্যানেজার ড্যাশবোর্ড লোড হচ্ছে...",
+          "Loading manager dashboard...",
+        )}
+      />
+    );
   if (isError) {
     return (
       <ErrorState
-        message={getApiErrorMessage(error, "Failed to load dashboard")}
+        message={getApiErrorMessage(
+          error,
+          t("ড্যাশবোর্ড লোড ব্যর্থ হয়েছে", "Failed to load dashboard"),
+        )}
         onRetry={() => refetch()}
       />
     );
@@ -50,10 +63,14 @@ export default function ManagerDashboardPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Manager Dashboard</h1>
+        <h1 className="text-2xl font-bold tracking-tight">
+          {t("ম্যানেজার ড্যাশবোর্ড", "Manager Dashboard")}
+        </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Manage daily admissions, academics, attendance, exams, fees, accounts,
-          and Hefz operations.
+          {t(
+            "দৈনন্দিন ভর্তি, একাডেমিক, হাজিরা, পরীক্ষা, ফি, হিসাব ও হিফজ কার্যক্রম পরিচালনা করুন।",
+            "Manage daily admissions, academics, attendance, exams, fees, accounts, and Hefz operations.",
+          )}
         </p>
       </div>
 
@@ -61,32 +78,32 @@ export default function ManagerDashboardPage() {
 
       <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3">
         <DashboardCard
-          title="Students"
+          title={t("শিক্ষার্থী", "Students")}
           value={stats.totalStudents}
           icon={GraduationCap}
         />
         <DashboardCard
-          title="Teachers"
+          title={t("শিক্ষকবৃন্দ", "Teachers")}
           value={stats.totalTeachers}
           icon={Users}
         />
         <DashboardCard
-          title="Managers"
+          title={t("ম্যানেজার", "Managers")}
           value={stats.totalManagers}
           icon={ShieldCheck}
         />
         <DashboardCard
-          title="Classes"
+          title={t("শ্রেণি", "Classes")}
           value={stats.totalClasses}
           icon={BookOpen}
         />
         <DashboardCard
-          title="Sections"
+          title={t("শাখা", "Sections")}
           value={stats.totalSections}
           icon={Layers}
         />
         <DashboardCard
-          title="Subjects"
+          title={t("বিষয়", "Subjects")}
           value={stats.totalSubjects}
           icon={ClipboardList}
         />
@@ -95,22 +112,22 @@ export default function ManagerDashboardPage() {
       <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
         {[
           {
-            label: "Review Admissions",
+            label: t("ভর্তি আবেদন পর্যালোচনা", "Review Admissions"),
             href: "/dashboard/manager/admissions",
             icon: UserPlus,
           },
           {
-            label: "Attendance & Leaves",
+            label: t("হাজিরা ও ছুটি", "Attendance & Leaves"),
             href: "/dashboard/manager/attendance",
             icon: CalendarCheck,
           },
           {
-            label: "Verify Student Fees",
+            label: t("শিক্ষার্থীদের ফি যাচাই", "Verify Student Fees"),
             href: "/dashboard/manager/fees",
             icon: CreditCard,
           },
           {
-            label: "Hefz & Najera Logs",
+            label: t("হিফজ ও নাজেরা লগ", "Hefz & Najera Logs"),
             href: "/dashboard/manager/hefz",
             icon: BookOpenCheck,
           },

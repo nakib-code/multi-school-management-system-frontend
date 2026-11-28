@@ -11,6 +11,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/providers/auth-provider";
+import { useLanguage } from "@/providers/language-provider";
 
 interface BottomNavItem {
   label: string;
@@ -22,6 +23,7 @@ interface BottomNavItem {
 export function MobileBottomNav() {
   const pathname = usePathname();
   const { user } = useAuth();
+  const { t } = useLanguage();
 
   if (
     !user ||
@@ -38,23 +40,23 @@ export function MobileBottomNav() {
     user.role === "ADMIN"
       ? [
           {
-            label: "Home",
+            label: t("হোম", "Home"),
             href: "/dashboard/admin",
             icon: LayoutDashboard,
             exact: true,
           },
           {
-            label: "Attendance",
+            label: t("হাজিরা", "Attendance"),
             href: "/dashboard/admin/attendance",
             icon: CalendarCheck,
           },
           {
-            label: "Students",
+            label: t("শিক্ষার্থী", "Students"),
             href: "/dashboard/admin/students",
             icon: Users,
           },
           {
-            label: "Alerts",
+            label: t("নোটিফিকেশন", "Alerts"),
             href: "/dashboard/notifications",
             icon: Bell,
           },
@@ -62,23 +64,23 @@ export function MobileBottomNav() {
       : user.role === "MANAGER"
         ? [
             {
-              label: "Home",
+              label: t("হোম", "Home"),
               href: "/dashboard/manager",
               icon: LayoutDashboard,
               exact: true,
             },
             {
-              label: "Attendance",
+              label: t("হাজিরা", "Attendance"),
               href: "/dashboard/manager/attendance",
               icon: CalendarCheck,
             },
             {
-              label: "Students",
+              label: t("শিক্ষার্থী", "Students"),
               href: "/dashboard/manager/students",
               icon: Users,
             },
             {
-              label: "Alerts",
+              label: t("নোটিফিকেশন", "Alerts"),
               href: "/dashboard/notifications",
               icon: Bell,
             },
@@ -86,23 +88,23 @@ export function MobileBottomNav() {
         : user.role === "TEACHER"
           ? [
               {
-                label: "Home",
+                label: t("হোম", "Home"),
                 href: "/dashboard/teacher",
                 icon: LayoutDashboard,
                 exact: true,
               },
               {
-                label: "Attendance",
+                label: t("হাজিরা", "Attendance"),
                 href: "/dashboard/teacher/attendance",
                 icon: CalendarCheck,
               },
               {
-                label: "Diary",
+                label: t("ডায়েরি", "Diary"),
                 href: "/dashboard/teacher/diary",
                 icon: BookOpen,
               },
               {
-                label: "Alerts",
+                label: t("নোটিফিকেশন", "Alerts"),
                 href: "/dashboard/notifications",
                 icon: Bell,
               },
@@ -110,46 +112,46 @@ export function MobileBottomNav() {
           : user.role === "GUARDIAN"
             ? [
                 {
-                  label: "Home",
+                  label: t("হোম", "Home"),
                   href: "/dashboard/guardian",
                   icon: Users,
                   exact: true,
                 },
                 {
-                  label: "Attendance",
+                  label: t("হাজিরা", "Attendance"),
                   href: "/dashboard/guardian/attendance",
                   icon: CalendarCheck,
                 },
                 {
-                  label: "Diary",
+                  label: t("ডায়েরি", "Diary"),
                   href: "/dashboard/guardian/diary",
                   icon: BookOpen,
                 },
                 {
-                  label: "Alerts",
+                  label: t("নোটিফিকেশন", "Alerts"),
                   href: "/dashboard/notifications",
                   icon: Bell,
                 },
               ]
             : [
                 {
-                  label: "Home",
+                  label: t("হোম", "Home"),
                   href: "/dashboard/student",
                   icon: LayoutDashboard,
                   exact: true,
                 },
                 {
-                  label: "Attendance",
+                  label: t("হাজিরা", "Attendance"),
                   href: "/dashboard/student/attendance",
                   icon: CalendarCheck,
                 },
                 {
-                  label: "Diary",
+                  label: t("ডায়েরি", "Diary"),
                   href: "/dashboard/student/diary",
                   icon: BookOpen,
                 },
                 {
-                  label: "Fees",
+                  label: t("ফি", "Fees"),
                   href: "/dashboard/student/fees",
                   icon: CreditCard,
                 },

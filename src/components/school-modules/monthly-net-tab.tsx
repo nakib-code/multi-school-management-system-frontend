@@ -26,6 +26,7 @@ import {
   shiftBillingMonth,
 } from "@/lib/dhaka-date";
 import { useAuth } from "@/providers/auth-provider";
+import { useLanguage } from "@/providers/language-provider";
 
 export function MonthlyNetTab({
   schoolId,
@@ -35,6 +36,7 @@ export function MonthlyNetTab({
   generatedBy?: string | null;
 }) {
   const { user } = useAuth();
+  const { lang, t } = useLanguage();
   const [billingMonth, setBillingMonth] =
     useState<string>(getCurrentDhakaMonth);
   const [trendMonths, setTrendMonths] = useState<number>(6);
@@ -89,11 +91,16 @@ export function MonthlyNetTab({
           <Scale className="h-4 w-4 text-primary" />
           <div>
             <p className="text-sm font-semibold">
-              মাসিক আয় বনাম খরচ (নিট উদ্বৃত্ত / ঘাটতি)
+              {t(
+                "মাসিক আয় বনাম খরচ (নিট উদ্বৃত্ত / ঘাটতি)",
+                "Monthly Income vs Expense (Net Surplus / Deficit)",
+              )}
             </p>
             <p className="text-xs text-muted-foreground">
-              ভেরিফায়েড আয়, কাস্টম খরচের শিট ও পরিশোধিত শিক্ষক বেতনের সমন্বিত মাসিক
-              নিট হিসাব।
+              {t(
+                "ভেরিফায়েড আয়, কাস্টম খরচের শিট ও পরিশোধিত শিক্ষক বেতনের সমন্বিত মাসিক নিট হিসাব।",
+                "Combined monthly net report of verified income, custom expense sheets, and disbursed teacher payroll.",
+              )}
             </p>
           </div>
         </div>
@@ -106,7 +113,9 @@ export function MonthlyNetTab({
               onChange={(e) => setIncludePayroll(e.target.checked)}
               className="h-3.5 w-3.5 rounded border"
             />
-            <span>শিক্ষক বেতন (Payroll) অন্তর্ভুক্ত</span>
+            <span>
+              {t("শিক্ষক বেতন (Payroll) অন্তর্ভুক্ত", "Include Teacher Payroll")}
+            </span>
           </label>
 
           <div className="flex items-center gap-1">
@@ -154,20 +163,28 @@ export function MonthlyNetTab({
             aria-label="Trend months"
             className="h-9 rounded-md border bg-background px-2.5 text-sm"
           >
-            <option value={3}>৩ মাসের ট্রেন্ড</option>
-            <option value={6}>৬ মাসের ট্রেন্ড</option>
-            <option value={12}>১২ মাসের ট্রেন্ড</option>
+            <option value={3}>{t("৩ মাসের ট্রেন্ড", "3-Month Trend")}</option>
+            <option value={6}>{t("৬ মাসের ট্রেন্ড", "6-Month Trend")}</option>
+            <option value={12}>{t("১২ মাসের ট্রেন্ড", "12-Month Trend")}</option>
           </select>
         </div>
       </div>
 
       {query.isLoading ? (
-        <LoadingState message="মাসিক আয় বনাম খরচের নিট হিসাব লোড হচ্ছে..." />
+        <LoadingState
+          message={t(
+            "মাসিক আয় বনাম খরচের নিট হিসাব লোড হচ্ছে...",
+            "Loading monthly net income vs expense report...",
+          )}
+        />
       ) : query.isError || !data ? (
         <ErrorState
           message={getApiErrorMessage(
             query.error,
-            "Failed to load monthly net income vs expense report",
+            t(
+              "মাসিক নিট রিপোর্ট লোড করা যায়নি",
+              "Failed to load monthly net income vs expense report",
+            ),
           )}
           onRetry={() => query.refetch()}
         />
@@ -177,31 +194,32 @@ export function MonthlyNetTab({
           <div className="no-print grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
               <div className="flex items-center justify-between text-xs font-medium text-emerald-800">
-                <span>মোট আয় (Total Income)</span>
+                <span>{t("মোট আয়", "Total Income")}</span>
                 <TrendingUp className="h-4 w-4 text-emerald-600" />
               </div>
               <p className="mt-1.5 text-2xl font-bold text-emerald-900">
                 {formatBDT(data.summary.totalIncome)}
               </p>
               <p className="mt-0.5 text-[11px] text-emerald-700">
-                {formatMonthLong(data.billingMonth)}
+                {formatMonthLong(data.billingMonth, lang)}
               </p>
             </div>
 
             <div className="rounded-xl border border-rose-200 bg-rose-50/50 p-4">
               <div className="flex items-center justify-between text-xs font-medium text-rose-800">
-                <span>মোট খরচ (Total Expense)</span>
+                <span>{t("মোট খরচ", "Total Expense")}</span>
                 <TrendingDown className="h-4 w-4 text-rose-600" />
               </div>
               <p className="mt-1.5 text-2xl font-bold text-rose-900">
                 {formatBDT(data.summary.totalExpense)}
               </p>
               <p className="mt-0.5 text-[11px] text-rose-700">
-                কাস্টম: {formatBDT(data.summary.customExpenseTotal)}
+                {t("কাস্টম", "Custom")}:{" "}
+                {formatBDT(data.summary.customExpenseTotal)}
                 {data.includePayroll
-                  ? ` • বেতন: ${formatBDT(data.summary.payrollExpenseTotal)}`
+                  ? ` • ${t("বেতন", "Payroll")}: ${formatBDT(data.summary.payrollExpenseTotal)}`
                   : data.summary.payrollExpenseTotal > 0
-                    ? ` (বেতন বাদ: ${formatBDT(data.summary.payrollExpenseTotal)})`
+                    ? ` (${t("বেতন বাদ", "Payroll excluded")}: ${formatBDT(data.summary.payrollExpenseTotal)})`
                     : ""}
               </p>
             </div>
@@ -217,7 +235,7 @@ export function MonthlyNetTab({
                 <span
                   className={isSurplus ? "text-emerald-800" : "text-red-800"}
                 >
-                  নিট উদ্বৃত্ত / ঘাটতি
+                  {t("নিট উদ্বৃত্ত / ঘাটতি", "Net Surplus / Deficit")}
                 </span>
                 <span
                   className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
@@ -226,7 +244,7 @@ export function MonthlyNetTab({
                       : "bg-red-200/70 text-red-900"
                   }`}
                 >
-                  {isSurplus ? "উদ্বৃত্ত (SURPLUS)" : "ঘাটতি (DEFICIT)"}
+                  {isSurplus ? t("উদ্বৃত্ত", "SURPLUS") : t("ঘাটতি", "DEFICIT")}
                 </span>
               </div>
               <p
@@ -240,13 +258,16 @@ export function MonthlyNetTab({
 
             <div className="rounded-xl border bg-card p-4">
               <p className="text-xs font-medium text-muted-foreground">
-                খরচের অনুপাত (Expense Ratio)
+                {t("খরচের অনুপাত", "Expense Ratio")}
               </p>
               <p className="mt-1.5 text-2xl font-bold">
                 {data.summary.expenseSharePercent}%
               </p>
               <p className="mt-0.5 text-[11px] text-muted-foreground">
-                মোট আয়ের বিপরীতে খরচের হার
+                {t(
+                  "মোট আয়ের বিপরীতে খরচের হার",
+                  "Expense share of total income",
+                )}
               </p>
             </div>
           </div>
@@ -254,17 +275,23 @@ export function MonthlyNetTab({
           {/* Printable Sheet */}
           <PrintableReportSheet
             school={data.school}
-            title={`মাসিক আয় বনাম খরচ (নিট হিসাব) — ${formatMonthLong(data.billingMonth)}`}
+            title={`${t("মাসিক আয় বনাম খরচ (নিট হিসাব)", "Monthly Income vs Expense (Net)")} — ${formatMonthLong(data.billingMonth, lang)}`}
             subtitle={
               data.includePayroll
-                ? "সমন্বিত আয় বনাম কাস্টম খরচের শিট ও শিক্ষক বেতন (Payroll) প্রতিবেদন"
-                : "সমন্বিত আয় বনাম কাস্টম খরচের শিট প্রতিবেদন (শিক্ষক বেতন ব্যতীত)"
+                ? t(
+                    "সমন্বিত আয় বনাম কাস্টম খরচের শিট ও শিক্ষক বেতন (Payroll) প্রতিবেদন",
+                    "Unified income vs custom expense sheets and disbursed teacher payroll",
+                  )
+                : t(
+                    "সমন্বিত আয় বনাম কাস্টম খরচের শিট প্রতিবেদন (শিক্ষক বেতন ব্যতীত)",
+                    "Unified income vs custom expense sheets (excluding teacher payroll)",
+                  )
             }
             filterSummary={[
-              `মাস: ${formatMonthLong(data.billingMonth)} (${data.billingMonth})`,
-              `ট্রেন্ড: সর্বশেষ ${data.trendMonths} মাস`,
-              `বেতন অন্তর্ভুক্ত: ${data.includePayroll ? "হ্যাঁ" : "না"}`,
-              `অবস্থা: ${isSurplus ? "উদ্বৃত্ত (SURPLUS)" : "ঘাটতি (DEFICIT)"}`,
+              `${t("মাস", "Month")}: ${formatMonthLong(data.billingMonth, lang)} (${data.billingMonth})`,
+              `${t("ট্রেন্ড", "Trend")}: ${t(`সর্বশেষ ${data.trendMonths} মাস`, `Last ${data.trendMonths} months`)}`,
+              `${t("বেতন অন্তর্ভুক্ত", "Payroll Included")}: ${data.includePayroll ? t("হ্যাঁ", "Yes") : t("না", "No")}`,
+              `${t("অবস্থা", "Status")}: ${isSurplus ? t("উদ্বৃত্ত (SURPLUS)", "SURPLUS") : t("ঘাটতি (DEFICIT)", "DEFICIT")}`,
             ]}
             generatedBy={generatedBy}
             csvExport={{
@@ -331,19 +358,25 @@ export function MonthlyNetTab({
             footerTotals={
               <div className="grid gap-3 text-xs sm:grid-cols-5">
                 <div>
-                  <span className="text-muted-foreground">মোট আয়</span>
+                  <span className="text-muted-foreground">
+                    {t("মোট আয়", "Total Income")}
+                  </span>
                   <p className="text-sm font-bold text-emerald-700">
                     {formatBDT(data.summary.totalIncome)}
                   </p>
                 </div>
                 <div>
-                  <span className="text-muted-foreground">কাস্টম খরচ</span>
+                  <span className="text-muted-foreground">
+                    {t("কাস্টম খরচ", "Custom Expense")}
+                  </span>
                   <p className="text-sm font-bold text-rose-700">
                     {formatBDT(data.summary.customExpenseTotal)}
                   </p>
                 </div>
                 <div>
-                  <span className="text-muted-foreground">শিক্ষক বেতন</span>
+                  <span className="text-muted-foreground">
+                    {t("শিক্ষক বেতন", "Teacher Payroll")}
+                  </span>
                   <p className="text-sm font-bold text-rose-700">
                     {formatBDT(
                       data.includePayroll
@@ -354,7 +387,7 @@ export function MonthlyNetTab({
                 </div>
                 <div>
                   <span className="text-muted-foreground">
-                    নিট ব্যালেন্স ({data.summary.status})
+                    {t("নিট ব্যালেন্স", "Net Balance")} ({data.summary.status})
                   </span>
                   <p
                     className={`text-base font-bold ${
@@ -365,7 +398,9 @@ export function MonthlyNetTab({
                   </p>
                 </div>
                 <div>
-                  <span className="text-muted-foreground">খরচের অনুপাত</span>
+                  <span className="text-muted-foreground">
+                    {t("খরচের অনুপাত", "Expense Ratio")}
+                  </span>
                   <p className="text-sm font-bold">
                     {data.summary.expenseSharePercent}%
                   </p>
@@ -380,7 +415,7 @@ export function MonthlyNetTab({
                 <div className="rounded-xl border bg-muted/10 p-4">
                   <div className="mb-3 flex items-center justify-between">
                     <h4 className="text-xs font-semibold uppercase tracking-wide text-emerald-800">
-                      আয়ের খাতসমূহ (Income Breakdown)
+                      {t("আয়ের খাতসমূহ", "Income Breakdown")}
                     </h4>
                     <span className="text-xs font-bold text-emerald-700">
                       {formatBDT(data.summary.totalIncome)}
@@ -420,7 +455,7 @@ export function MonthlyNetTab({
                 <div className="rounded-xl border bg-muted/10 p-4">
                   <div className="mb-3 flex items-center justify-between">
                     <h4 className="text-xs font-semibold uppercase tracking-wide text-rose-800">
-                      খরচের খাতভিত্তিক হিসাব (Expense Breakdown)
+                      {t("খরচের খাতভিত্তিক হিসাব", "Expense Breakdown")}
                     </h4>
                     <span className="text-xs font-bold text-rose-700">
                       {formatBDT(data.summary.totalExpense)}
@@ -428,7 +463,10 @@ export function MonthlyNetTab({
                   </div>
                   {data.expenseBreakdown.length === 0 ? (
                     <p className="py-6 text-center text-xs text-muted-foreground">
-                      এই মাসে ({data.billingMonth}) কোনো খরচের রেকর্ড নেই।
+                      {t(
+                        `এই মাসে (${data.billingMonth}) কোনো খরচের রেকর্ড নেই।`,
+                        `No expense records found for ${data.billingMonth}.`,
+                      )}
                     </p>
                   ) : (
                     <div className="space-y-2.5">
@@ -443,7 +481,9 @@ export function MonthlyNetTab({
                               <span className="font-medium">
                                 {isPayroll ? (
                                   <span className="inline-flex items-center gap-1.5">
-                                    <span>{item.sheetName}</span>
+                                    <span>
+                                      {t("শিক্ষক বেতন", "Teacher Payroll")}
+                                    </span>
                                     <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[9px] font-semibold text-rose-800">
                                       PAYROLL
                                     </span>
@@ -457,7 +497,7 @@ export function MonthlyNetTab({
                                   </Link>
                                 )}{" "}
                                 <span className="text-[10px] text-muted-foreground">
-                                  ({item.entryCount} এন্ট্রি)
+                                  ({item.entryCount} {t("এন্ট্রি", "entries")})
                                 </span>
                               </span>
                               <span className="font-semibold">
@@ -490,28 +530,34 @@ export function MonthlyNetTab({
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                      দৈনিক আয় বনাম খরচ — {formatMonthLong(data.billingMonth)}
+                      {t("দৈনিক আয় বনাম খরচ", "Daily Income vs Expense")} —{" "}
+                      {formatMonthLong(data.billingMonth, lang)}
                     </h4>
                     <p className="text-[11px] text-muted-foreground">
-                      প্রতিদিনের আয় ও খরচের তুলনামূলক চিত্র (সর্বোচ্চ স্কেল:{" "}
-                      {formatBDT(maxDailyValue)})
+                      {t(
+                        `প্রতিদিনের আয় ও খরচের তুলনামূলক চিত্র (সর্বোচ্চ স্কেল: ${formatBDT(maxDailyValue)})`,
+                        `Daily comparison of income and expenses (Max scale: ${formatBDT(maxDailyValue)})`,
+                      )}
                     </p>
                   </div>
                   <div className="flex items-center gap-3 text-[11px]">
                     <span className="inline-flex items-center gap-1">
                       <span className="h-2.5 w-2.5 rounded-sm bg-emerald-500" />
-                      আয় (Income)
+                      {t("আয়", "Income")}
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <span className="h-2.5 w-2.5 rounded-sm bg-rose-500" />
-                      খরচ (Expense)
+                      {t("খরচ", "Expense")}
                     </span>
                   </div>
                 </div>
 
                 {maxDailyValue <= 0 ? (
                   <div className="flex h-28 items-center justify-center rounded-lg border border-dashed text-xs text-muted-foreground">
-                    এই মাসে কোনো আয় বা খরচের রেকর্ড নেই।
+                    {t(
+                      "এই মাসে কোনো আয় বা খরচের রেকর্ড নেই।",
+                      "No income or expense records found for this month.",
+                    )}
                   </div>
                 ) : (
                   <div className="overflow-x-auto pb-1">
@@ -573,18 +619,20 @@ export function MonthlyNetTab({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                      সর্বশেষ {data.trendMonths} মাসের আয়-খরচ ট্রেন্ড (
-                      {data.trendMonths}-Month Trend)
+                      {t(
+                        `সর্বশেষ ${data.trendMonths} মাসের আয়-খরচ ট্রেন্ড`,
+                        `Last ${data.trendMonths}-Month Income vs Expense Trend`,
+                      )}
                     </h4>
                   </div>
                   <div className="flex items-center gap-3 text-[11px]">
                     <span className="inline-flex items-center gap-1">
                       <span className="h-2.5 w-2.5 rounded-sm bg-emerald-500" />
-                      আয়
+                      {t("আয়", "Income")}
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <span className="h-2.5 w-2.5 rounded-sm bg-rose-500" />
-                      খরচ
+                      {t("খরচ", "Expense")}
                     </span>
                   </div>
                 </div>
@@ -681,62 +729,77 @@ export function MonthlyNetTab({
                   <table className="w-full text-left text-xs">
                     <thead className="border-b bg-muted/40 uppercase text-muted-foreground">
                       <tr>
-                        <th className="px-3 py-2">মাস (Month)</th>
-                        <th className="px-3 py-2 text-right">মোট আয় (BDT)</th>
-                        <th className="px-3 py-2 text-right">কাস্টম খরচ</th>
-                        <th className="px-3 py-2 text-right">শিক্ষক বেতন</th>
-                        <th className="px-3 py-2 text-right">মোট খরচ (BDT)</th>
-                        <th className="px-3 py-2 text-right">নিট ব্যালেন্স</th>
-                        <th className="px-3 py-2 text-right">অবস্থা</th>
+                        <th className="px-3 py-2">{t("মাস", "Month")}</th>
+                        <th className="px-3 py-2 text-right">
+                          {t("মোট আয় (৳)", "Total Income (BDT)")}
+                        </th>
+                        <th className="px-3 py-2 text-right">
+                          {t("কাস্টম খরচ", "Custom Expense")}
+                        </th>
+                        <th className="px-3 py-2 text-right">
+                          {t("শিক্ষক বেতন", "Teacher Payroll")}
+                        </th>
+                        <th className="px-3 py-2 text-right">
+                          {t("মোট খরচ (৳)", "Total Expense (BDT)")}
+                        </th>
+                        <th className="px-3 py-2 text-right">
+                          {t("নিট ব্যালেন্স", "Net Balance")}
+                        </th>
+                        <th className="px-3 py-2 text-right">
+                          {t("অবস্থা", "Status")}
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y">
-                      {data.trend.map((t) => (
+                      {data.trend.map((tRow) => (
                         <tr
-                          key={t.billingMonth}
+                          key={tRow.billingMonth}
                           className={
-                            t.billingMonth === data.billingMonth
+                            tRow.billingMonth === data.billingMonth
                               ? "bg-primary/5 font-semibold"
                               : undefined
                           }
                         >
                           <td className="px-3 py-2">
-                            {formatMonthLong(t.billingMonth)} ({t.billingMonth})
+                            {formatMonthLong(tRow.billingMonth, lang)} (
+                            {tRow.billingMonth})
                           </td>
                           <td className="px-3 py-2 text-right text-emerald-700">
-                            {formatBDT(t.totalIncome)}
+                            {formatBDT(tRow.totalIncome)}
                           </td>
                           <td className="px-3 py-2 text-right text-muted-foreground">
-                            {formatBDT(t.customExpense ?? 0)}
+                            {formatBDT(tRow.customExpense ?? 0)}
                           </td>
                           <td className="px-3 py-2 text-right text-muted-foreground">
                             {formatBDT(
-                              data.includePayroll ? (t.payrollExpense ?? 0) : 0,
+                              data.includePayroll
+                                ? (tRow.payrollExpense ?? 0)
+                                : 0,
                             )}
                           </td>
                           <td className="px-3 py-2 text-right text-rose-700">
-                            {formatBDT(t.totalExpense)}
+                            {formatBDT(tRow.totalExpense)}
                           </td>
                           <td
                             className={`px-3 py-2 text-right font-semibold ${
-                              t.netBalance >= 0
+                              tRow.netBalance >= 0
                                 ? "text-emerald-700"
                                 : "text-red-700"
                             }`}
                           >
-                            {formatSignedBDT(t.netBalance)}
+                            {formatSignedBDT(tRow.netBalance)}
                           </td>
                           <td className="px-3 py-2 text-right">
                             <span
                               className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
-                                t.status === "SURPLUS"
+                                tRow.status === "SURPLUS"
                                   ? "border-emerald-200 bg-emerald-50 text-emerald-700"
                                   : "border-red-200 bg-red-50 text-red-700"
                               }`}
                             >
-                              {t.status === "SURPLUS"
-                                ? "উদ্বৃত্ত (SURPLUS)"
-                                : "ঘাটতি (DEFICIT)"}
+                              {tRow.status === "SURPLUS"
+                                ? t("উদ্বৃত্ত", "SURPLUS")
+                                : t("ঘাটতি", "DEFICIT")}
                             </span>
                           </td>
                         </tr>
@@ -745,7 +808,10 @@ export function MonthlyNetTab({
                     <tfoot className="border-t-2 bg-muted/30 font-semibold">
                       <tr>
                         <td className="px-3 py-2.5 uppercase">
-                          TOTAL / NET ({data.trendMonths} Months)
+                          {t(
+                            `সর্বমোট / নিট (${data.trendMonths} মাস)`,
+                            `TOTAL / NET (${data.trendMonths} Months)`,
+                          )}
                         </td>
                         <td className="px-3 py-2.5 text-right text-emerald-700">
                           {formatBDT(trendTotals.income)}
@@ -764,7 +830,9 @@ export function MonthlyNetTab({
                           {formatSignedBDT(trendTotals.net)}
                         </td>
                         <td className="px-3 py-2.5 text-right">
-                          {trendTotals.net >= 0 ? "SURPLUS" : "DEFICIT"}
+                          {trendTotals.net >= 0
+                            ? t("উদ্বৃত্ত", "SURPLUS")
+                            : t("ঘাটতি", "DEFICIT")}
                         </td>
                       </tr>
                     </tfoot>

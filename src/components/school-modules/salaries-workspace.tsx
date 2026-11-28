@@ -22,9 +22,11 @@ import type {
 import { useTeachers } from "@/features/teachers/hooks";
 import { getApiErrorMessage } from "@/lib/api";
 import { useAuth } from "@/providers/auth-provider";
+import { useLanguage } from "@/providers/language-provider";
 
 export function SalariesWorkspace() {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const schoolId = user?.schoolId ?? 0;
   const canManage = user?.role === "ADMIN" || user?.role === "MANAGER";
 
@@ -123,11 +125,19 @@ export function SalariesWorkspace() {
     setPayTarget(null);
   };
 
-  if (isLoading) return <LoadingState message="Loading teacher salaries..." />;
+  if (isLoading)
+    return (
+      <LoadingState
+        message={t("শিক্ষক বেতন তথ্য লোড হচ্ছে...", "Loading teacher salaries...")}
+      />
+    );
   if (isError) {
     return (
       <ErrorState
-        message={getApiErrorMessage(error, "Failed to load salaries")}
+        message={getApiErrorMessage(
+          error,
+          t("বেতন তথ্য লোড করা যায়নি", "Failed to load salaries"),
+        )}
         onRetry={() => refetch()}
       />
     );
@@ -138,17 +148,19 @@ export function SalariesWorkspace() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">
-            Teacher Salaries
+            {t("শিক্ষক বেতন (Teacher Payroll)", "Teacher Salaries")}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Monthly payroll sheets, bonuses, deductions, and disbursement
-            tracking.
+            {t(
+              "মাসিক বেতন শিট, বোনাস, কর্তন এবং বেতন পরিশোধের হিসাব।",
+              "Monthly payroll sheets, bonuses, deductions, and disbursement tracking.",
+            )}
           </p>
         </div>
         {canManage && (
           <Button onClick={() => setCreateOpen(true)} className="gap-1.5">
             <Plus className="h-4 w-4" />
-            Generate Salary
+            {t("বেতন শিট তৈরি করুন", "Generate Salary")}
           </Button>
         )}
       </div>
@@ -156,20 +168,29 @@ export function SalariesWorkspace() {
       {salaries.length === 0 ? (
         <EmptyState
           icon={Wallet}
-          title="No salary sheets yet"
-          description="Monthly teacher payroll records will appear here."
+          title={t("এখনো কোনো বেতন শিট নেই", "No salary sheets yet")}
+          description={t(
+            "শিক্ষকদের মাসিক বেতন রেকর্ড এখানে দেখা যাবে।",
+            "Monthly teacher payroll records will appear here.",
+          )}
         />
       ) : (
         <div className="overflow-x-auto rounded-xl border bg-card">
           <table className="w-full text-left text-sm">
             <thead className="border-b bg-muted/40 text-xs uppercase text-muted-foreground">
               <tr>
-                <th className="px-4 py-3">Teacher</th>
-                <th className="px-4 py-3">Month / Year</th>
-                <th className="px-4 py-3">Basic / Bonus / Ded.</th>
-                <th className="px-4 py-3">Net Salary</th>
-                <th className="px-4 py-3">Status</th>
-                {canManage && <th className="px-4 py-3 text-right">Action</th>}
+                <th className="px-4 py-3">{t("শিক্ষক", "Teacher")}</th>
+                <th className="px-4 py-3">{t("মাস / বছর", "Month / Year")}</th>
+                <th className="px-4 py-3">
+                  {t("মূল / বোনাস / কর্তন", "Basic / Bonus / Ded.")}
+                </th>
+                <th className="px-4 py-3">{t("নিট বেতন", "Net Salary")}</th>
+                <th className="px-4 py-3">{t("অবস্থা", "Status")}</th>
+                {canManage && (
+                  <th className="px-4 py-3 text-right">
+                    {t("অ্যাকশন", "Action")}
+                  </th>
+                )}
               </tr>
             </thead>
             <tbody className="divide-y">
@@ -178,7 +199,7 @@ export function SalariesWorkspace() {
                   <td className="px-4 py-3 font-medium">
                     {s.teacher
                       ? `${s.teacher.firstName} ${s.teacher.lastName ?? ""}`
-                      : `Teacher #${s.teacherId}`}
+                      : `${t("শিক্ষক", "Teacher")} #${s.teacherId}`}
                   </td>
                   <td className="px-4 py-3">
                     {s.month}/{s.year}
@@ -204,7 +225,7 @@ export function SalariesWorkspace() {
                             size="sm"
                             variant="ghost"
                             onClick={() => openEdit(s)}
-                            title="Edit salary"
+                            title={t("বেতন এডিট করুন", "Edit salary")}
                           >
                             <Pencil className="h-4 w-4" />
                           </Button>
@@ -216,7 +237,7 @@ export function SalariesWorkspace() {
                               setPayAmount(String(s.netSalary));
                             }}
                           >
-                            Record Payment
+                            {t("বেতন পরিশোধ", "Record Payment")}
                           </Button>
                         </div>
                       )}
@@ -232,28 +253,31 @@ export function SalariesWorkspace() {
       <Modal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        title="Generate Teacher Salary"
+        title={t("শিক্ষক বেতন তৈরি করুন", "Generate Teacher Salary")}
       >
         <form onSubmit={handleCreate} className="space-y-4">
           <div className="space-y-1">
-            <Label>Teacher</Label>
+            <Label>{t("শিক্ষক", "Teacher")}</Label>
             <select
               required
               value={form.teacherId}
               onChange={(e) => setForm({ ...form, teacherId: e.target.value })}
               className="h-9 w-full rounded-md border bg-background px-3 text-sm"
             >
-              <option value="">Select teacher...</option>
-              {teachers.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.firstName} {t.lastName ?? ""} ({t.employeeId})
+              <option value="">
+                {t("শিক্ষক নির্বাচন করুন...", "Select teacher...")}
+              </option>
+              {teachers.map((teacher) => (
+                <option key={teacher.id} value={teacher.id}>
+                  {teacher.firstName} {teacher.lastName ?? ""} (
+                  {teacher.employeeId})
                 </option>
               ))}
             </select>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
-              <Label>Month (1–12)</Label>
+              <Label>{t("মাস (১–১২)", "Month (1–12)")}</Label>
               <Input
                 type="number"
                 min={1}
@@ -264,7 +288,7 @@ export function SalariesWorkspace() {
               />
             </div>
             <div className="space-y-1">
-              <Label>Year</Label>
+              <Label>{t("বছর", "Year")}</Label>
               <Input
                 type="number"
                 min={2020}
@@ -276,7 +300,7 @@ export function SalariesWorkspace() {
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="space-y-1">
-              <Label>Basic (BDT)</Label>
+              <Label>{t("মূল বেতন (৳)", "Basic (BDT)")}</Label>
               <Input
                 type="number"
                 min={1}
@@ -288,7 +312,7 @@ export function SalariesWorkspace() {
               />
             </div>
             <div className="space-y-1">
-              <Label>Bonus</Label>
+              <Label>{t("বোনাস", "Bonus")}</Label>
               <Input
                 type="number"
                 min={0}
@@ -297,7 +321,7 @@ export function SalariesWorkspace() {
               />
             </div>
             <div className="space-y-1">
-              <Label>Deduction</Label>
+              <Label>{t("কর্তন", "Deduction")}</Label>
               <Input
                 type="number"
                 min={0}
@@ -314,10 +338,10 @@ export function SalariesWorkspace() {
               variant="outline"
               onClick={() => setCreateOpen(false)}
             >
-              Cancel
+              {t("বাতিল", "Cancel")}
             </Button>
             <Button type="submit" disabled={createSalMut.isPending}>
-              Create Salary
+              {t("বেতন তৈরি করুন", "Create Salary")}
             </Button>
           </div>
         </form>
@@ -326,12 +350,12 @@ export function SalariesWorkspace() {
       <Modal
         open={!!payTarget}
         onClose={() => setPayTarget(null)}
-        title="Record Salary Disbursement"
+        title={t("বেতন পরিশোধ রেকর্ড", "Record Salary Disbursement")}
         maxWidthClass="max-w-sm"
       >
         <form onSubmit={handlePay} className="space-y-4">
           <div className="space-y-1">
-            <Label>Amount (BDT)</Label>
+            <Label>{t("পরিমাণ (৳)", "Amount (BDT)")}</Label>
             <Input
               type="number"
               min={1}
@@ -341,7 +365,7 @@ export function SalariesWorkspace() {
             />
           </div>
           <div className="space-y-1">
-            <Label>Payment Method</Label>
+            <Label>{t("পেমেন্ট মাধ্যম", "Payment Method")}</Label>
             <select
               value={payMethod}
               onChange={(e) =>
@@ -349,10 +373,12 @@ export function SalariesWorkspace() {
               }
               className="h-9 w-full rounded-md border bg-background px-3 text-sm"
             >
-              <option value="CASH">Cash</option>
-              <option value="BANK">Bank Transfer</option>
-              <option value="MOBILE_BANKING">Mobile Banking</option>
-              <option value="ONLINE">Online</option>
+              <option value="CASH">{t("নগদ (Cash)", "Cash")}</option>
+              <option value="BANK">{t("ব্যাংক ট্রান্সফার", "Bank Transfer")}</option>
+              <option value="MOBILE_BANKING">
+                {t("মোবাইল ব্যাংকিং", "Mobile Banking")}
+              </option>
+              <option value="ONLINE">{t("অনলাইন", "Online")}</option>
             </select>
           </div>
           <div className="flex justify-end gap-2 pt-2">
@@ -361,10 +387,10 @@ export function SalariesWorkspace() {
               variant="outline"
               onClick={() => setPayTarget(null)}
             >
-              Cancel
+              {t("বাতিল", "Cancel")}
             </Button>
             <Button type="submit" disabled={paySalMut.isPending}>
-              Record Payment
+              {t("পরিশোধ নিশ্চিত করুন", "Record Payment")}
             </Button>
           </div>
         </form>
@@ -373,12 +399,12 @@ export function SalariesWorkspace() {
       <Modal
         open={!!editTarget}
         onClose={() => setEditTarget(null)}
-        title="Edit Teacher Salary"
+        title={t("শিক্ষক বেতন এডিট করুন", "Edit Teacher Salary")}
       >
         <form onSubmit={handleUpdate} className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="space-y-1">
-              <Label>Basic Salary (BDT)</Label>
+              <Label>{t("মূল বেতন (৳)", "Basic Salary (BDT)")}</Label>
               <Input
                 type="number"
                 min={1}
@@ -390,7 +416,7 @@ export function SalariesWorkspace() {
               />
             </div>
             <div className="space-y-1">
-              <Label>Allowance (BDT)</Label>
+              <Label>{t("ভাতা / বোনাস (৳)", "Allowance (BDT)")}</Label>
               <Input
                 type="number"
                 min={0}
@@ -401,7 +427,7 @@ export function SalariesWorkspace() {
               />
             </div>
             <div className="space-y-1">
-              <Label>Deduction (BDT)</Label>
+              <Label>{t("কর্তন (৳)", "Deduction (BDT)")}</Label>
               <Input
                 type="number"
                 min={0}
@@ -413,9 +439,12 @@ export function SalariesWorkspace() {
             </div>
           </div>
           <div className="space-y-1">
-            <Label>Remarks (Optional)</Label>
+            <Label>{t("মন্তব্য (ঐচ্ছিক)", "Remarks (Optional)")}</Label>
             <Input
-              placeholder="Optional salary adjustment notes"
+              placeholder={t(
+                "ঐচ্ছিক বেতন সমন্বয়ের নোট",
+                "Optional salary adjustment notes",
+              )}
               value={editForm.remarks}
               onChange={(e) =>
                 setEditForm({ ...editForm, remarks: e.target.value })
@@ -428,10 +457,12 @@ export function SalariesWorkspace() {
               variant="outline"
               onClick={() => setEditTarget(null)}
             >
-              Cancel
+              {t("বাতিল", "Cancel")}
             </Button>
             <Button type="submit" disabled={updateSalMut.isPending}>
-              {updateSalMut.isPending ? "Saving..." : "Save Changes"}
+              {updateSalMut.isPending
+                ? t("সংরক্ষণ হচ্ছে...", "Saving...")
+                : t("পরিবর্তন সংরক্ষণ করুন", "Save Changes")}
             </Button>
           </div>
         </form>

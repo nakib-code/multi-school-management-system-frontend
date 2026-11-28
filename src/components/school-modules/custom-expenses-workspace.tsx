@@ -64,11 +64,12 @@ import {
   shiftBillingMonth,
 } from "@/lib/dhaka-date";
 import { useAuth } from "@/providers/auth-provider";
+import { useLanguage } from "@/providers/language-provider";
 
-const FIELD_TYPE_LABELS: Record<CustomExpenseFieldType, string> = {
-  TEXT: "Text (লেখা)",
-  NUMBER: "Number (সংখ্যা)",
-  DATE: "Date (তারিখ)",
+const FIELD_TYPE_LABELS: Record<CustomExpenseFieldType, [string, string]> = {
+  TEXT: ["টেক্সট (লেখা)", "Text"],
+  NUMBER: ["সংখ্যা (Number)", "Number"],
+  DATE: ["তারিখ (Date)", "Date"],
 };
 
 const PAYMENT_METHODS: StudentPaymentMethod[] = [
@@ -80,20 +81,23 @@ const PAYMENT_METHODS: StudentPaymentMethod[] = [
   "CHEQUE",
 ];
 
-const PAYMENT_METHOD_LABELS: Record<string, string> = {
-  CASH: "Cash (নগদ)",
-  BKASH: "bKash",
-  NAGAD: "Nagad",
-  ROCKET: "Rocket",
-  BANK_TRANSFER: "Bank Transfer",
-  CHEQUE: "Cheque",
+const PAYMENT_METHOD_LABELS: Record<string, [string, string]> = {
+  CASH: ["নগদ (Cash)", "Cash"],
+  BKASH: ["বিকাশ (bKash)", "bKash"],
+  NAGAD: ["নগদ (Nagad)", "Nagad"],
+  ROCKET: ["রকেট (Rocket)", "Rocket"],
+  BANK_TRANSFER: ["ব্যাংক ট্রান্সফার", "Bank Transfer"],
+  CHEQUE: ["চেক (Cheque)", "Cheque"],
 };
 
 interface StarterTemplate {
-  name: string;
-  description: string;
+  nameBn: string;
+  nameEn: string;
+  descBn: string;
+  descEn: string;
   fields: Array<{
-    label: string;
+    labelBn: string;
+    labelEn: string;
     fieldType: CustomExpenseFieldType;
     isRequired: boolean;
   }>;
@@ -101,39 +105,107 @@ interface StarterTemplate {
 
 const STARTER_TEMPLATES: StarterTemplate[] = [
   {
-    name: "বাজার বিল",
-    description: "দৈনিক বাজার ও রান্নার সদাই খরচ",
+    nameBn: "বাজার বিল",
+    nameEn: "Bazar Bill",
+    descBn: "দৈনিক বাজার ও রান্নার সদাই খরচ",
+    descEn: "Daily market and kitchen grocery expenses",
     fields: [
-      { label: "বাজার/দোকান", fieldType: "TEXT", isRequired: false },
-      { label: "আইটেম", fieldType: "TEXT", isRequired: true },
-      { label: "পরিমাণ", fieldType: "NUMBER", isRequired: false },
-      { label: "ভাউচার/নোট", fieldType: "TEXT", isRequired: false },
+      {
+        labelBn: "বাজার/দোকান",
+        labelEn: "Market / Shop",
+        fieldType: "TEXT",
+        isRequired: false,
+      },
+      {
+        labelBn: "আইটেম",
+        labelEn: "Item",
+        fieldType: "TEXT",
+        isRequired: true,
+      },
+      {
+        labelBn: "পরিমাণ",
+        labelEn: "Quantity",
+        fieldType: "NUMBER",
+        isRequired: false,
+      },
+      {
+        labelBn: "ভাউচার/নোট",
+        labelEn: "Voucher / Note",
+        fieldType: "TEXT",
+        isRequired: false,
+      },
     ],
   },
   {
-    name: "মিল বিল",
-    description: "বোর্ডিং / ছাত্রাবাস দৈনিক খাবার ও মিল হিসাব",
+    nameBn: "মিল বিল",
+    nameEn: "Meal Bill",
+    descBn: "বোর্ডিং / ছাত্রাবাস দৈনিক খাবার ও মিল হিসাব",
+    descEn: "Boarding / hostel daily meal and dining expenses",
     fields: [
-      { label: "খাবার/মিল বিবরণ", fieldType: "TEXT", isRequired: true },
-      { label: "মিল সংখ্যা", fieldType: "NUMBER", isRequired: false },
-      { label: "রেট/নোট", fieldType: "TEXT", isRequired: false },
+      {
+        labelBn: "খাবার/মিল বিবরণ",
+        labelEn: "Meal Description",
+        fieldType: "TEXT",
+        isRequired: true,
+      },
+      {
+        labelBn: "মিল সংখ্যা",
+        labelEn: "Meal Count",
+        fieldType: "NUMBER",
+        isRequired: false,
+      },
+      {
+        labelBn: "রেট/নোট",
+        labelEn: "Rate / Note",
+        fieldType: "TEXT",
+        isRequired: false,
+      },
     ],
   },
   {
-    name: "কারেন্ট বিল",
-    description: "বিদ্যুৎ, গ্যাস ও ইউটিলিটি বিল হিসাব",
+    nameBn: "কারেন্ট বিল",
+    nameEn: "Electricity Bill",
+    descBn: "বিদ্যুৎ, গ্যাস ও ইউটিলিটি বিল হিসাব",
+    descEn: "Electricity, gas, and utility bill tracking",
     fields: [
-      { label: "মিটার নং", fieldType: "TEXT", isRequired: false },
-      { label: "বিল মাস", fieldType: "TEXT", isRequired: false },
-      { label: "ইউনিট/নোট", fieldType: "TEXT", isRequired: false },
+      {
+        labelBn: "মিটার নং",
+        labelEn: "Meter No",
+        fieldType: "TEXT",
+        isRequired: false,
+      },
+      {
+        labelBn: "বিল মাস",
+        labelEn: "Bill Month",
+        fieldType: "TEXT",
+        isRequired: false,
+      },
+      {
+        labelBn: "ইউনিট/নোট",
+        labelEn: "Units / Note",
+        fieldType: "TEXT",
+        isRequired: false,
+      },
     ],
   },
   {
-    name: "সাধারণ খরচ",
-    description: "প্রতিষ্ঠানের দৈনন্দিন ও বিবিধ খরচ",
+    nameBn: "সাধারণ খরচ",
+    nameEn: "General Expense",
+    descBn: "প্রতিষ্ঠানের দৈনন্দিন ও বিবিধ খরচ",
+    descEn: "Daily institutional and miscellaneous expenses",
     fields: [
-      { label: "খাতের বিবরণ", fieldType: "TEXT", isRequired: true },
-      { label: "ভাউচার/নোট", fieldType: "TEXT", isRequired: false },
+      {
+        labelBn: "খাতের বিবরণ",
+        labelEn: "Expense Details",
+        fieldType: "TEXT",
+        isRequired: true,
+      },
+      {
+        labelBn: "ভাউচার/নোট",
+        labelEn: "Voucher / Note",
+        fieldType: "TEXT",
+        isRequired: false,
+      },
     ],
   },
 ];
@@ -179,6 +251,7 @@ const formatDynamicCellValue = (
 
 function CustomExpensesWorkspaceInner() {
   const { user } = useAuth();
+  const { lang, t } = useLanguage();
   const searchParams = useSearchParams();
   const schoolId = user?.schoolId ?? 0;
   const isAdmin = user?.role === "ADMIN";
@@ -291,12 +364,12 @@ function CustomExpensesWorkspaceInner() {
   };
 
   const applyStarterTemplate = (tpl: StarterTemplate) => {
-    setSheetName(tpl.name);
-    setSheetDescription(tpl.description);
+    setSheetName(t(tpl.nameBn, tpl.nameEn));
+    setSheetDescription(t(tpl.descBn, tpl.descEn));
     setFieldDrafts(
       tpl.fields.map((f) => ({
         clientId: nextClientId(),
-        label: f.label,
+        label: t(f.labelBn, f.labelEn),
         fieldType: f.fieldType,
         isRequired: f.isRequired,
       })),
@@ -643,13 +716,16 @@ function CustomExpensesWorkspaceInner() {
 
   const periodRangeLabel =
     startDate || endDate
-      ? `${chart?.effectiveStartDate ?? startDate} থেকে ${chart?.effectiveEndDate ?? endDate}`
-      : formatMonthLong(billingMonth);
+      ? `${chart?.effectiveStartDate ?? startDate} ${t("থেকে", "to")} ${chart?.effectiveEndDate ?? endDate}`
+      : formatMonthLong(billingMonth, lang);
 
   if (!schoolId) {
     return (
       <div className="rounded-xl border p-6 text-sm text-muted-foreground">
-        Your account is not associated with a school.
+        {t(
+          "আপনার অ্যাকাউন্ট কোনো প্রতিষ্ঠানের সাথে যুক্ত নয়।",
+          "Your account is not associated with a school.",
+        )}
       </div>
     );
   }
@@ -660,11 +736,13 @@ function CustomExpensesWorkspaceInner() {
       <div className="no-print flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">
-            কাস্টম বিল / খরচ (Custom Bills &amp; Expenses)
+            {t("কাস্টম বিল / খরচ", "Custom Bills & Expenses")}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            নিজের মতো বিল/খরচের শিট (বাজার বিল, মিল বিল, কারেন্ট বিল, খরচ) ও কাস্টম
-            কলাম তৈরি করুন, ভাউচার নং ও বিলের ছবি যুক্ত করুন এবং PDF/CSV এক্সপোর্ট করুন।
+            {t(
+              "নিজের মতো বিল/খরচের শিট (বাজার বিল, মিল বিল, কারেন্ট বিল, সাধারণ খরচ) ও কাস্টম কলাম তৈরি করুন, ভাউচার নং ও বিলের ছবি যুক্ত করুন এবং PDF/CSV এক্সপোর্ট করুন।",
+              "Create custom bill/expense sheets (Bazar, Meal, Electricity, General) with dynamic columns, sequential vouchers, bill photo attachments, and PDF/CSV export.",
+            )}
           </p>
         </div>
 
@@ -674,7 +752,7 @@ function CustomExpensesWorkspaceInner() {
             className="inline-flex h-9 items-center gap-1.5 rounded-lg border bg-background px-3 text-sm font-medium hover:bg-muted"
           >
             <Scale className="h-4 w-4 text-primary" />
-            আয় বনাম খরচ (নিট)
+            {t("আয় বনাম খরচ (নিট)", "Income vs Expense (Net)")}
           </Link>
           <Button
             type="button"
@@ -682,19 +760,27 @@ function CustomExpensesWorkspaceInner() {
             className="gap-1.5"
           >
             <Plus className="h-4 w-4" />
-            নতুন চার্ট / বিল তৈরি করুন
+            {t("নতুন চার্ট / বিল তৈরি করুন", "New Expense Sheet")}
           </Button>
         </div>
       </div>
 
       {/* Sheet List Loading / Error / Empty */}
       {sheetsQuery.isLoading ? (
-        <LoadingState message="কাস্টম বিল ও খরচের শিট লোড হচ্ছে..." />
+        <LoadingState
+          message={t(
+            "কাস্টম বিল ও খরচের শিট লোড হচ্ছে...",
+            "Loading custom expense sheets...",
+          )}
+        />
       ) : sheetsQuery.isError ? (
         <ErrorState
           message={getApiErrorMessage(
             sheetsQuery.error,
-            "Failed to load custom expense sheets",
+            t(
+              "কাস্টম খরচের শিট লোড ব্যর্থ হয়েছে",
+              "Failed to load custom expense sheets",
+            ),
           )}
           onRetry={() => sheetsQuery.refetch()}
         />
@@ -702,8 +788,14 @@ function CustomExpensesWorkspaceInner() {
         <div className="rounded-xl border bg-card p-8">
           <EmptyState
             icon={Receipt}
-            title="এখনো কোনো কাস্টম বিল বা খরচের শিট তৈরি করা হয়নি"
-            description="আপনার প্রতিষ্ঠানের প্রয়োজন অনুযায়ী বাজার বিল, মিল বিল, কারেন্ট বিল বা যেকোনো খরচের শিট ও কলাম তৈরি করে মাসিক হিসাব রাখুন।"
+            title={t(
+              "এখনো কোনো কাস্টম বিল বা খরচের শিট তৈরি করা হয়নি",
+              "No custom expense sheets yet",
+            )}
+            description={t(
+              "আপনার প্রতিষ্ঠানের প্রয়োজন অনুযায়ী বাজার বিল, মিল বিল, কারেন্ট বিল বা যেকোনো খরচের শিট ও কলাম তৈরি করে মাসিক হিসাব রাখুন।",
+              "Create sheets like Bazar Bill, Meal Bill, Electricity Bill, or General Expenses with your own columns.",
+            )}
           />
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             <Button
@@ -712,7 +804,7 @@ function CustomExpensesWorkspaceInner() {
               className="gap-1.5"
             >
               <Plus className="h-4 w-4" />
-              প্রথম শিট তৈরি করুন
+              {t("প্রথম শিট তৈরি করুন", "Create First Sheet")}
             </Button>
             {!showArchived && (
               <Button
@@ -722,7 +814,7 @@ function CustomExpensesWorkspaceInner() {
                 className="gap-1.5"
               >
                 <Archive className="h-4 w-4" />
-                আর্কাইভ শিট দেখুন
+                {t("আর্কাইভ শিট দেখুন", "Show Archived Sheets")}
               </Button>
             )}
           </div>
@@ -782,7 +874,7 @@ function CustomExpensesWorkspaceInner() {
                     onChange={(e) => setShowArchived(e.target.checked)}
                     className="h-3.5 w-3.5 rounded border"
                   />
-                  <span>আর্কাইভ শিট</span>
+                  <span>{t("আর্কাইভ শিট", "Archived Sheets")}</span>
                 </label>
 
                 <div className="flex items-center gap-1.5">
@@ -841,11 +933,16 @@ function CustomExpensesWorkspaceInner() {
                     <p className="flex items-center gap-2 text-sm font-semibold">
                       <span>{activeSheet.name}</span>
                       <span className="text-xs font-normal text-muted-foreground">
-                        ({activeSheet.fields.length}টি কাস্টম কলাম)
+                        (
+                        {t(
+                          `${activeSheet.fields.length}টি কাস্টম কলাম`,
+                          `${activeSheet.fields.length} custom columns`,
+                        )}
+                        )
                       </span>
                       {!activeSheet.isActive && (
                         <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
-                          আর্কাইভ করা (Read-Only)
+                          {t("আর্কাইভ করা (Read-Only)", "Archived (Read-Only)")}
                         </span>
                       )}
                     </p>
@@ -866,7 +963,7 @@ function CustomExpensesWorkspaceInner() {
                           className="gap-1.5"
                         >
                           <Plus className="h-4 w-4" />
-                          এন্ট্রি যোগ করুন
+                          {t("এন্ট্রি যোগ করুন", "Add Entry")}
                         </Button>
                         <Button
                           type="button"
@@ -876,7 +973,7 @@ function CustomExpensesWorkspaceInner() {
                           className="gap-1.5"
                         >
                           <Settings2 className="h-3.5 w-3.5" />
-                          কলাম যোগ / এডিট
+                          {t("কলাম যোগ / এডিট", "Manage Columns")}
                         </Button>
                         {isAdmin && (
                           <Button
@@ -887,7 +984,7 @@ function CustomExpensesWorkspaceInner() {
                             className="gap-1.5 text-destructive hover:text-destructive"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
-                            শিট আর্কাইভ / মুছুন
+                            {t("শিট আর্কাইভ / মুছুন", "Archive / Delete")}
                           </Button>
                         )}
                       </>
@@ -902,8 +999,8 @@ function CustomExpensesWorkspaceInner() {
                         >
                           <ArchiveRestore className="h-4 w-4" />
                           {restoreSheetMut.isPending
-                            ? "পুনরুদ্ধার হচ্ছে..."
-                            : "শিট পুনরুদ্ধার করুন"}
+                            ? t("পুনরুদ্ধার হচ্ছে...", "Restoring...")
+                            : t("শিট পুনরুদ্ধার করুন", "Restore Sheet")}
                         </Button>
                       )
                     )}
@@ -917,7 +1014,10 @@ function CustomExpensesWorkspaceInner() {
                     <Input
                       value={searchInput}
                       onChange={(e) => setSearchInput(e.target.value)}
-                      placeholder="ভাউচার নং, বিবরণ, দোকান, টাকা বা যেকোনো কলাম খুঁজুন..."
+                      placeholder={t(
+                        "ভাউচার নং, বিবরণ, দোকান, টাকা বা যেকোনো কলাম খুঁজুন...",
+                        "Search voucher no, item, shop, amount or any column...",
+                      )}
                       className="h-9 pl-8 text-sm"
                     />
                   </div>
@@ -976,16 +1076,18 @@ function CustomExpensesWorkspaceInner() {
               ) : (
                 <PrintableReportSheet
                   school={chart.school}
-                  title={`${chart.sheet.name} — মাসিক চার্ট ও হিসাব`}
+                  title={`${chart.sheet.name} — ${t("মাসিক চার্ট ও হিসাব", "Monthly Chart & Ledger")}`}
                   subtitle={chart.sheet.description ?? undefined}
                   defaultOrientation={
                     chart.sheet.fields.length > 4 ? "landscape" : "portrait"
                   }
                   filterSummary={[
-                    `সময়কাল: ${periodRangeLabel}`,
-                    ...(debouncedSearch ? [`খোঁজ: ${debouncedSearch}`] : []),
-                    `মোট এন্ট্রি: ${chart.entryCount}`,
-                    `মোট পরিমাণ: ${formatBDT(chart.totalAmount)}`,
+                    `${t("সময়কাল", "Period")}: ${periodRangeLabel}`,
+                    ...(debouncedSearch
+                      ? [`${t("খোঁজ", "Search")}: ${debouncedSearch}`]
+                      : []),
+                    `${t("মোট এন্ট্রি", "Entries")}: ${chart.entryCount}`,
+                    `${t("মোট পরিমাণ", "Total")}: ${formatBDT(chart.totalAmount)}`,
                   ]}
                   generatedBy={user?.name}
                   toolbarExtra={
@@ -1049,13 +1151,13 @@ function CustomExpensesWorkspaceInner() {
                     <div className="grid gap-3 text-xs sm:grid-cols-4">
                       <div>
                         <span className="text-muted-foreground">
-                          মোট এন্ট্রি (Entries)
+                          {t("মোট এন্ট্রি", "Entries")}
                         </span>
                         <p className="text-sm font-bold">{chart.entryCount}</p>
                       </div>
                       <div>
                         <span className="text-muted-foreground">
-                          সক্রিয় দিন (Active Days)
+                          {t("সক্রিয় দিন", "Active Days")}
                         </span>
                         <p className="text-sm font-bold">
                           {chart.activeDaysCount}
@@ -1063,7 +1165,7 @@ function CustomExpensesWorkspaceInner() {
                       </div>
                       <div>
                         <span className="text-muted-foreground">
-                          সর্বোচ্চ দিনের খরচ (Peak Day)
+                          {t("সর্বোচ্চ দিনের খরচ", "Peak Day")}
                         </span>
                         <p className="text-sm font-bold">
                           {peakDay
@@ -1074,8 +1176,8 @@ function CustomExpensesWorkspaceInner() {
                       <div>
                         <span className="text-muted-foreground">
                           {chart.hasActiveFilters
-                            ? "ফিল্টারকৃত মোট"
-                            : "মাসিক মোট (Monthly Total)"}
+                            ? t("ফিল্টারকৃত মোট", "Filtered Total")
+                            : t("মাসিক মোট", "Monthly Total")}
                         </span>
                         <p className="text-base font-bold text-primary">
                           {formatBDT(chart.totalAmount)}
@@ -1168,16 +1270,20 @@ function CustomExpensesWorkspaceInner() {
                         <thead className="border-b bg-muted/40 uppercase text-muted-foreground">
                           <tr>
                             <th className="px-3 py-2">#</th>
-                            <th className="px-3 py-2">তারিখ ও ভাউচার</th>
+                            <th className="px-3 py-2">
+                              {t("তারিখ ও ভাউচার", "Date & Voucher")}
+                            </th>
                             {chart.sheet.fields.map((field) => (
                               <th key={field.id} className="px-3 py-2">
                                 {field.label}
                               </th>
                             ))}
-                            <th className="px-3 py-2">মাধ্যম</th>
-                            <th className="px-3 py-2 text-right">টাকা (BDT)</th>
+                            <th className="px-3 py-2">{t("মাধ্যম", "Method")}</th>
+                            <th className="px-3 py-2 text-right">
+                              {t("টাকা (BDT)", "Amount (BDT)")}
+                            </th>
                             <th className="no-print px-3 py-2 text-right">
-                              অ্যাকশন
+                              {t("অ্যাকশন", "Actions")}
                             </th>
                           </tr>
                         </thead>
@@ -1216,9 +1322,15 @@ function CustomExpensesWorkspaceInner() {
                                   </td>
                                 ))}
                                 <td className="whitespace-nowrap px-3 py-2 text-[11px]">
-                                  {PAYMENT_METHOD_LABELS[
-                                    row.paymentMethod ?? "CASH"
-                                  ] ?? row.paymentMethod}
+                                  {(() => {
+                                    const pair =
+                                      PAYMENT_METHOD_LABELS[
+                                        row.paymentMethod ?? "CASH"
+                                      ];
+                                    return pair
+                                      ? t(pair[0], pair[1])
+                                      : row.paymentMethod;
+                                  })()}
                                 </td>
                                 <td className="whitespace-nowrap px-3 py-2 text-right font-semibold">
                                   {formatBDT(row.amount)}
@@ -1322,27 +1434,35 @@ function CustomExpensesWorkspaceInner() {
         onClose={closeSheetModal}
         title={
           sheetModalMode === "create"
-            ? "নতুন চার্ট / বিল তৈরি করুন"
-            : `কলাম ও শিট সেটিংস — ${activeSheet?.name ?? ""}`
+            ? t("নতুন চার্ট / বিল তৈরি করুন", "Create New Expense Sheet")
+            : `${t("কলাম ও শিট সেটিংস", "Sheet & Columns Settings")} — ${activeSheet?.name ?? ""}`
         }
-        description="শিটের নাম দিন এবং প্রয়োজন অনুযায়ী স্টার্টার টেমপ্লেট বা কাস্টম কলাম (Text / Number / Date) যুক্ত করুন। তারিখ, ভাউচার নং ও টাকা স্বয়ংক্রিয়ভাবে থাকবে।"
+        description={t(
+          "শিটের নাম দিন এবং প্রয়োজন অনুযায়ী স্টার্টার টেমপ্লেট বা কাস্টম কলাম (Text / Number / Date) যুক্ত করুন। তারিখ, ভাউচার নং ও টাকা স্বয়ংক্রিয়ভাবে থাকবে।",
+          "Name your sheet and pick a starter template or add custom columns (Text / Number / Date). Date, Voucher No, and Amount are included automatically.",
+        )}
         maxWidthClass="max-w-2xl"
       >
         <form onSubmit={handleSaveSheet} className="space-y-4">
           {sheetModalMode === "create" && (
             <div className="space-y-2 rounded-xl border bg-primary/5 p-3">
               <p className="text-xs font-semibold text-primary">
-                এক-ক্লিকে রেডি টেমপ্লেট বাছাই (ঐচ্ছিক — পরে ইচ্ছেমতো এডিট করতে পারবেন):
+                {t(
+                  "এক-ক্লিকে রেডি টেমপ্লেট বাছাই (ঐচ্ছিক — পরে এডিট করতে পারবেন):",
+                  "One-click Starter Templates (optional — fully editable):",
+                )}
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {STARTER_TEMPLATES.map((tpl) => (
                   <button
-                    key={tpl.name}
+                    key={tpl.nameEn}
                     type="button"
                     onClick={() => applyStarterTemplate(tpl)}
                     className="rounded-lg border bg-background px-2.5 py-1 text-xs font-medium shadow-2xs transition hover:border-primary hover:bg-primary/5"
                   >
-                    + {tpl.name} ({tpl.fields.length} কলাম)
+                    + {t(tpl.nameBn, tpl.nameEn)} (
+                    {t(`${tpl.fields.length} কলাম`, `${tpl.fields.length} cols`)}
+                    )
                   </button>
                 ))}
               </div>
@@ -1350,24 +1470,34 @@ function CustomExpensesWorkspaceInner() {
           )}
 
           <div className="space-y-1.5">
-            <Label htmlFor="custom-sheet-name">শিটের নাম *</Label>
+            <Label htmlFor="custom-sheet-name">
+              {t("শিটের নাম *", "Sheet Name *")}
+            </Label>
             <Input
               id="custom-sheet-name"
               required
               value={sheetName}
               onChange={(e) => setSheetName(e.target.value)}
-              placeholder="যেমন: বাজার বিল, মিল বিল, কারেন্ট বিল, সাধারণ খরচ..."
+              placeholder={t(
+                "যেমন: বাজার বিল, মিল বিল, কারেন্ট বিল, সাধারণ খরচ...",
+                "e.g. Bazar Bill, Meal Bill, Electricity Bill, General Expense...",
+              )}
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="custom-sheet-desc">বিবরণ (ঐচ্ছিক)</Label>
+            <Label htmlFor="custom-sheet-desc">
+              {t("বিবরণ (ঐচ্ছিক)", "Description (Optional)")}
+            </Label>
             <Textarea
               id="custom-sheet-desc"
               rows={2}
               value={sheetDescription}
               onChange={(e) => setSheetDescription(e.target.value)}
-              placeholder="এই বিল বা খরচের শিট সম্পর্কে সংক্ষিপ্ত নোট..."
+              placeholder={t(
+                "এই বিল বা খরচের শিট সম্পর্কে সংক্ষিপ্ত নোট...",
+                "Short note about this expense sheet...",
+              )}
             />
           </div>
 
@@ -1377,7 +1507,7 @@ function CustomExpensesWorkspaceInner() {
               <div className="flex items-center gap-1.5">
                 <Columns3 className="h-4 w-4 text-primary" />
                 <span className="text-sm font-semibold">
-                  কাস্টম কলাম ({fieldDrafts.length})
+                  {t("কাস্টম কলাম", "Custom Columns")} ({fieldDrafts.length})
                 </span>
               </div>
               <Button
@@ -1388,7 +1518,7 @@ function CustomExpensesWorkspaceInner() {
                 className="h-8 gap-1 text-xs"
               >
                 <Plus className="h-3.5 w-3.5" />
-                কলাম যোগ করুন
+                {t("কলাম যোগ করুন", "Add Column")}
               </Button>
             </div>
 
@@ -1441,7 +1571,10 @@ function CustomExpensesWorkspaceInner() {
                         ["TEXT", "NUMBER", "DATE"] as CustomExpenseFieldType[]
                       ).map((type) => (
                         <option key={type} value={type}>
-                          {FIELD_TYPE_LABELS[type]}
+                          {t(
+                            FIELD_TYPE_LABELS[type][0],
+                            FIELD_TYPE_LABELS[type][1],
+                          )}
                         </option>
                       ))}
                     </select>
@@ -1456,7 +1589,7 @@ function CustomExpensesWorkspaceInner() {
                         }
                         className="h-3.5 w-3.5 rounded border"
                       />
-                      <span>আবশ্যিক</span>
+                      <span>{t("আবশ্যিক", "Required")}</span>
                     </label>
                     <div className="flex items-center justify-end gap-1">
                       <Button
@@ -1500,17 +1633,17 @@ function CustomExpensesWorkspaceInner() {
 
           <div className="flex justify-end gap-2 border-t pt-3">
             <Button type="button" variant="outline" onClick={closeSheetModal}>
-              বাতিল
+              {t("বাতিল", "Cancel")}
             </Button>
             <Button
               type="submit"
               disabled={createSheetMut.isPending || updateFieldsMut.isPending}
             >
               {createSheetMut.isPending || updateFieldsMut.isPending
-                ? "সংরক্ষণ হচ্ছে..."
+                ? t("সংরক্ষণ হচ্ছে...", "Saving...")
                 : sheetModalMode === "create"
-                  ? "শিট তৈরি করুন"
-                  : "পরিবর্তন সংরক্ষণ করুন"}
+                  ? t("শিট তৈরি করুন", "Create Sheet")
+                  : t("পরিবর্তন সংরক্ষণ করুন", "Save Changes")}
             </Button>
           </div>
         </form>
@@ -1522,16 +1655,19 @@ function CustomExpensesWorkspaceInner() {
         onClose={closeEntryModal}
         title={
           editingEntry
-            ? `এন্ট্রি এডিট — ${activeSheet?.name ?? ""}`
-            : `নতুন এন্ট্রি — ${activeSheet?.name ?? ""}`
+            ? `${t("এন্ট্রি এডিট", "Edit Entry")} — ${activeSheet?.name ?? ""}`
+            : `${t("নতুন এন্ট্রি", "New Entry")} — ${activeSheet?.name ?? ""}`
         }
-        description="তারিখ, টাকার পরিমাণ, পেমেন্ট মাধ্যম, কাস্টম তথ্য এবং ঐচ্ছিক বিল/ভাউচারের ছবি যুক্ত করুন।"
+        description={t(
+          "তারিখ, টাকার পরিমাণ, পেমেন্ট মাধ্যম, কাস্টম তথ্য এবং ঐচ্ছিক বিল/ভাউচারের ছবি যুক্ত করুন।",
+          "Enter date, amount, payment method, custom fields, and optional bill/voucher attachment.",
+        )}
         maxWidthClass="max-w-xl"
       >
         <form onSubmit={handleSaveEntry} className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="space-y-1.5">
-              <Label htmlFor="entry-date">তারিখ (Date) *</Label>
+              <Label htmlFor="entry-date">{t("তারিখ *", "Date *")}</Label>
               <Input
                 id="entry-date"
                 type="date"
@@ -1541,7 +1677,9 @@ function CustomExpensesWorkspaceInner() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="entry-amount">টাকার পরিমাণ (৳ BDT) *</Label>
+              <Label htmlFor="entry-amount">
+                {t("টাকার পরিমাণ (৳) *", "Amount (BDT) *")}
+              </Label>
               <Input
                 id="entry-amount"
                 type="number"
@@ -1555,7 +1693,9 @@ function CustomExpensesWorkspaceInner() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="entry-method">পেমেন্ট মাধ্যম *</Label>
+              <Label htmlFor="entry-method">
+                {t("পেমেন্ট মাধ্যম *", "Payment Method *")}
+              </Label>
               <select
                 id="entry-method"
                 value={entryPaymentMethod}
@@ -1564,11 +1704,14 @@ function CustomExpensesWorkspaceInner() {
                 }
                 className="h-9 w-full rounded-md border bg-background px-2.5 text-sm"
               >
-                {PAYMENT_METHODS.map((pm) => (
-                  <option key={pm} value={pm}>
-                    {PAYMENT_METHOD_LABELS[pm]}
-                  </option>
-                ))}
+                {PAYMENT_METHODS.map((pm) => {
+                  const pair = PAYMENT_METHOD_LABELS[pm];
+                  return (
+                    <option key={pm} value={pm}>
+                      {pair ? t(pair[0], pair[1]) : pm}
+                    </option>
+                  );
+                })}
               </select>
             </div>
           </div>
@@ -1622,7 +1765,12 @@ function CustomExpensesWorkspaceInner() {
           {/* Optional Bill / Voucher Photo Attachment */}
           <div className="space-y-2 border-t pt-3">
             <div className="flex items-center justify-between">
-              <Label>বিল / মেমো / ভাউচারের ছবি (ঐচ্ছিক)</Label>
+              <Label>
+                {t(
+                  "বিল / মেমো / ভাউচারের ছবি বা PDF (ঐচ্ছিক)",
+                  "Bill / Memo / Voucher Photo or PDF (Optional)",
+                )}
+              </Label>
               <input
                 ref={fileInputRef}
                 type="file"
@@ -1639,7 +1787,9 @@ function CustomExpensesWorkspaceInner() {
                 className="h-8 gap-1.5 text-xs"
               >
                 <ImagePlus className="h-3.5 w-3.5" />
-                {uploadFileMut.isPending ? "আপলোড হচ্ছে..." : "ছবি / ফাইল আপলোড"}
+                {uploadFileMut.isPending
+                  ? t("আপলোড হচ্ছে...", "Uploading...")
+                  : t("ছবি / ফাইল আপলোড", "Upload Photo / PDF")}
               </Button>
             </div>
             {entryAttachmentUrl && (
@@ -1651,7 +1801,9 @@ function CustomExpensesWorkspaceInner() {
                   className="inline-flex items-center gap-1.5 truncate text-primary hover:underline"
                 >
                   <Paperclip className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">সংযুক্ত বিল/ভাউচার দেখুন</span>
+                  <span className="truncate">
+                    {t("সংযুক্ত বিল/ভাউচার দেখুন", "View attached bill/voucher")}
+                  </span>
                   <ExternalLink className="h-3 w-3 shrink-0" />
                 </a>
                 <Button
@@ -1670,7 +1822,7 @@ function CustomExpensesWorkspaceInner() {
 
           <div className="flex flex-wrap justify-end gap-2 border-t pt-3">
             <Button type="button" variant="outline" onClick={closeEntryModal}>
-              বাতিল
+              {t("বাতিল", "Cancel")}
             </Button>
             {!editingEntry && (
               <Button
@@ -1679,7 +1831,7 @@ function CustomExpensesWorkspaceInner() {
                 disabled={createEntryMut.isPending}
                 onClick={() => void submitEntry(true)}
               >
-                সংরক্ষণ ও আরেকটি যোগ করুন
+                {t("সংরক্ষণ ও আরেকটি যোগ করুন", "Save & Add Another")}
               </Button>
             )}
             <Button
@@ -1687,10 +1839,10 @@ function CustomExpensesWorkspaceInner() {
               disabled={createEntryMut.isPending || updateEntryMut.isPending}
             >
               {createEntryMut.isPending || updateEntryMut.isPending
-                ? "সংরক্ষণ হচ্ছে..."
+                ? t("সংরক্ষণ হচ্ছে...", "Saving...")
                 : editingEntry
-                  ? "আপডেট করুন"
-                  : "এন্ট্রি সংরক্ষণ করুন"}
+                  ? t("আপডেট করুন", "Update")
+                  : t("এন্ট্রি সংরক্ষণ করুন", "Save Entry")}
             </Button>
           </div>
         </form>
@@ -1700,10 +1852,10 @@ function CustomExpensesWorkspaceInner() {
       <Modal
         open={Boolean(previewAttachment)}
         onClose={() => setPreviewAttachment(null)}
-        title={`বিল / ভাউচার প্রিভিউ — ${previewAttachment?.voucherNo ?? previewAttachment?.entryDate ?? ""}`}
+        title={`${t("বিল / ভাউচার প্রিভিউ", "Bill / Voucher Preview")} — ${previewAttachment?.voucherNo ?? previewAttachment?.entryDate ?? ""}`}
         description={
           previewAttachment
-            ? `তারিখ: ${previewAttachment.entryDate} • পরিমাণ: ${formatBDT(previewAttachment.amount)}`
+            ? `${t("তারিখ", "Date")}: ${previewAttachment.entryDate} • ${t("পরিমাণ", "Amount")}: ${formatBDT(previewAttachment.amount)}`
             : undefined
         }
         maxWidthClass="max-w-2xl"
@@ -1734,14 +1886,14 @@ function CustomExpensesWorkspaceInner() {
                 className="inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-xs font-medium hover:bg-muted"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
-                নতুন ট্যাবে খুলুন
+                {t("নতুন ট্যাবে খুলুন", "Open in New Tab")}
               </a>
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setPreviewAttachment(null)}
               >
-                বন্ধ করুন
+                {t("বন্ধ করুন", "Close")}
               </Button>
             </div>
           </div>
@@ -1752,8 +1904,11 @@ function CustomExpensesWorkspaceInner() {
       <Modal
         open={Boolean(deleteSheetTarget)}
         onClose={() => setDeleteSheetTarget(null)}
-        title={`শিট আর্কাইভ / মুছুন — ${deleteSheetTarget?.name ?? ""}`}
-        description="আর্কাইভ করলে শিটটি সাধারণ তালিকা থেকে সরে যাবে কিন্তু পূর্বের হিসাব সংরক্ষিত থাকবে (পরে পুনরুদ্ধার করা যাবে)। স্থায়ীভাবে মুছলে এই শিটের সব এন্ট্রিও মুছে যাবে।"
+        title={`${t("শিট আর্কাইভ / মুছুন", "Archive / Delete Sheet")} — ${deleteSheetTarget?.name ?? ""}`}
+        description={t(
+          "আর্কাইভ করলে শিটটি সাধারণ তালিকা থেকে সরে যাবে কিন্তু পূর্বের হিসাব সংরক্ষিত থাকবে (পরে পুনরুদ্ধার করা যাবে)। স্থায়ীভাবে মুছলে এই শিটের সব এন্ট্রিও মুছে যাবে।",
+          "Archiving hides the sheet while preserving all historical accounting entries (can be restored anytime). Permanent deletion removes all entries.",
+        )}
       >
         <div className="flex flex-wrap justify-end gap-2">
           <Button
@@ -1761,7 +1916,7 @@ function CustomExpensesWorkspaceInner() {
             variant="outline"
             onClick={() => setDeleteSheetTarget(null)}
           >
-            বাতিল
+            {t("বাতিল", "Cancel")}
           </Button>
           <Button
             type="button"
@@ -1771,7 +1926,7 @@ function CustomExpensesWorkspaceInner() {
             className="gap-1.5"
           >
             <Archive className="h-4 w-4" />
-            আর্কাইভ করুন
+            {t("আর্কাইভ করুন", "Archive")}
           </Button>
           <Button
             type="button"
@@ -1781,7 +1936,9 @@ function CustomExpensesWorkspaceInner() {
             className="gap-1.5"
           >
             <Trash2 className="h-4 w-4" />
-            {deleteSheetMut.isPending ? "মুছছে..." : "স্থায়ীভাবে মুছুন"}
+            {deleteSheetMut.isPending
+              ? t("মুছছে...", "Deleting...")
+              : t("স্থায়ীভাবে মুছুন", "Delete Permanently")}
           </Button>
         </div>
       </Modal>
@@ -1790,8 +1947,11 @@ function CustomExpensesWorkspaceInner() {
       <Modal
         open={Boolean(deleteEntryTarget)}
         onClose={() => setDeleteEntryTarget(null)}
-        title="এন্ট্রি মুছে ফেলুন"
-        description={`আপনি কি ${deleteEntryTarget?.entryDate ?? ""} তারিখের ${formatBDT(deleteEntryTarget?.amount ?? 0)} (${deleteEntryTarget?.voucherNo ?? ""}) এন্ট্রিটি মুছে ফেলতে চান?`}
+        title={t("এন্ট্রি মুছে ফেলুন", "Delete Expense Entry")}
+        description={t(
+          `আপনি কি ${deleteEntryTarget?.entryDate ?? ""} তারিখের ${formatBDT(deleteEntryTarget?.amount ?? 0)} (${deleteEntryTarget?.voucherNo ?? ""}) এন্ট্রিটি মুছে ফেলতে চান?`,
+          `Delete the entry on ${deleteEntryTarget?.entryDate ?? ""} for ${formatBDT(deleteEntryTarget?.amount ?? 0)} (${deleteEntryTarget?.voucherNo ?? ""})?`,
+        )}
       >
         <div className="flex justify-end gap-2">
           <Button
@@ -1799,7 +1959,7 @@ function CustomExpensesWorkspaceInner() {
             variant="outline"
             onClick={() => setDeleteEntryTarget(null)}
           >
-            বাতিল
+            {t("বাতিল", "Cancel")}
           </Button>
           <Button
             type="button"
@@ -1807,7 +1967,9 @@ function CustomExpensesWorkspaceInner() {
             disabled={deleteEntryMut.isPending}
             onClick={() => void handleConfirmDeleteEntry()}
           >
-            {deleteEntryMut.isPending ? "মুছছে..." : "মুছে ফেলুন"}
+            {deleteEntryMut.isPending
+              ? t("মুছছে...", "Deleting...")
+              : t("মুছে ফেলুন", "Delete")}
           </Button>
         </div>
       </Modal>

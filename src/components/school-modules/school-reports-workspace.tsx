@@ -33,6 +33,7 @@ import {
 import { useDebounce } from "@/hooks/use-debounce";
 import { getApiErrorMessage } from "@/lib/api";
 import { useAuth } from "@/providers/auth-provider";
+import { useLanguage } from "@/providers/language-provider";
 
 const formatBDT = (amount: number) =>
   `৳${Number(amount || 0).toLocaleString("en-BD")}`;
@@ -67,6 +68,7 @@ const FEE_TYPE_LABELS: Record<string, string> = Object.fromEntries(
 
 function SchoolReportsWorkspaceInner() {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const schoolId = user?.schoolId ?? 0;
   const searchParams = useSearchParams();
 
@@ -196,11 +198,16 @@ function SchoolReportsWorkspaceInner() {
       <div className="no-print flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">
-            Institution Reports &amp; Class-Wise Charts
+            {t(
+              "প্রতিষ্ঠানের রিপোর্ট ও শ্রেণিভিত্তিক চার্ট",
+              "Institution Reports & Class-Wise Charts",
+            )}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Accounting overview, class-wise admission &amp; fee charts, student
-            roll rosters, and one-click PDF export.
+            {t(
+              "আর্থিক সারসংক্ষেপ, আয়-খরচ নিট হিসাব, বকেয়া তালিকা, ভর্তি ও ফি চার্ট এবং এক-ক্লিকে PDF এক্সপোর্ট।",
+              "Accounting overview, monthly net report, defaulter list, class-wise admission & fee charts, student rosters, and one-click PDF export.",
+            )}
           </p>
         </div>
         <Link
@@ -212,7 +219,7 @@ function SchoolReportsWorkspaceInner() {
           className="inline-flex h-9 items-center gap-1.5 self-start rounded-lg border bg-background px-3.5 text-sm font-medium hover:bg-muted sm:self-auto"
         >
           <TrendingUp className="h-4 w-4 text-emerald-600" />
-          আয়ের হিসাব (Income Hub)
+          {t("আয়ের হিসাব", "Income Hub")}
         </Link>
       </div>
 
@@ -220,30 +227,34 @@ function SchoolReportsWorkspaceInner() {
       <div className="no-print flex flex-wrap gap-2 border-b">
         {(
           [
-            { id: "overview", label: "Overview", icon: LayoutDashboard },
+            {
+              id: "overview",
+              label: t("সারসংক্ষেপ", "Overview"),
+              icon: LayoutDashboard,
+            },
             {
               id: "monthly-net",
-              label: "আয় বনাম খরচ (নিট হিসাব)",
+              label: t("আয় বনাম খরচ (নিট)", "Income vs Expense (Net)"),
               icon: Scale,
             },
             {
               id: "defaulters",
-              label: "বকেয়া তালিকা (Defaulters)",
+              label: t("বকেয়া তালিকা", "Defaulter List"),
               icon: UserX,
             },
             {
               id: "admissions",
-              label: "Admission Chart & Accounting",
+              label: t("ভর্তি চার্ট ও হিসাব", "Admission Chart & Accounting"),
               icon: GraduationCap,
             },
             {
               id: "fees",
-              label: "Fee Chart & Accounting",
+              label: t("ফি চার্ট ও হিসাব", "Fee Chart & Accounting"),
               icon: FileSpreadsheet,
             },
             {
               id: "roster",
-              label: "Student Roll Roster",
+              label: t("শিক্ষার্থী রোল তালিকা", "Student Roll Roster"),
               icon: Users,
             },
           ] as const

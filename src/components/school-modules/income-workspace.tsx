@@ -50,25 +50,39 @@ import {
   shiftBillingMonth,
 } from "@/lib/dhaka-date";
 import { useAuth } from "@/providers/auth-provider";
+import { useLanguage } from "@/providers/language-provider";
 
 const CATEGORY_TABS: Array<{
   id: IncomeCategoryFilter;
-  label: string;
+  labelBn: string;
+  labelEn: string;
 }> = [
-  { id: "ALL", label: "সব আয় (All)" },
-  { id: "MONTHLY_FEE", label: "ছাত্রদের মাসিক ফি" },
-  { id: "ADMISSION_FEE", label: "ছাত্রদের অ্যাডমিশন ফি" },
-  { id: "OTHER_STUDENT_FEE", label: "অন্যান্য ছাত্র ফি" },
-  { id: "OTHER_INCOME", label: "অন্যান্য আয় / আউট ইনকাম" },
+  { id: "ALL", labelBn: "সব আয়", labelEn: "All Income" },
+  { id: "MONTHLY_FEE", labelBn: "ছাত্রদের মাসিক ফি", labelEn: "Monthly Fees" },
+  {
+    id: "ADMISSION_FEE",
+    labelBn: "ছাত্রদের অ্যাডমিশন ফি",
+    labelEn: "Admission Fees",
+  },
+  {
+    id: "OTHER_STUDENT_FEE",
+    labelBn: "অন্যান্য ছাত্র ফি",
+    labelEn: "Other Student Fees",
+  },
+  {
+    id: "OTHER_INCOME",
+    labelBn: "অন্যান্য আয় / অনুদান",
+    labelEn: "Other Income / Donations",
+  },
 ];
 
-const SOURCE_LABEL_SUGGESTIONS = [
-  "দান / অনুদান",
-  "বই/কাগজ বিক্রি",
-  "ফরম বিক্রি",
-  "ভাড়া / হলরুম",
-  "লিল্লাহ ফান্ড",
-  "অন্যান্য আয়",
+const SOURCE_LABEL_SUGGESTIONS: Array<[string, string]> = [
+  ["দান / অনুদান", "Donation / Grant"],
+  ["বই/কাগজ বিক্রি", "Book / Paper Sale"],
+  ["ফরম বিক্রি", "Form Sale"],
+  ["ভাড়া / হলরুম", "Rent / Hall"],
+  ["লিল্লাহ ফান্ড", "Lillah Fund"],
+  ["অন্যান্য আয়", "Other Income"],
 ];
 
 const CATEGORY_BADGE_CLASS: Record<UnifiedIncomeCategory, string> = {
@@ -94,17 +108,18 @@ const PAYMENT_METHODS: StudentPaymentMethod[] = [
   "CHEQUE",
 ];
 
-const PAYMENT_METHOD_LABELS: Record<string, string> = {
-  CASH: "Cash (নগদ)",
-  BKASH: "bKash",
-  NAGAD: "Nagad",
-  ROCKET: "Rocket",
-  BANK_TRANSFER: "Bank Transfer (ব্যাংক)",
-  CHEQUE: "Cheque (চেক)",
+const PAYMENT_METHOD_LABELS: Record<string, [string, string]> = {
+  CASH: ["নগদ (Cash)", "Cash"],
+  BKASH: ["বিকাশ (bKash)", "bKash"],
+  NAGAD: ["নগদ (Nagad)", "Nagad"],
+  ROCKET: ["রকেট (Rocket)", "Rocket"],
+  BANK_TRANSFER: ["ব্যাংক ট্রান্সফার", "Bank Transfer"],
+  CHEQUE: ["চেক (Cheque)", "Cheque"],
 };
 
 export function IncomeWorkspace() {
   const { user } = useAuth();
+  const { lang, t } = useLanguage();
   const schoolId = user?.schoolId ?? 0;
   const isAdmin = user?.role === "ADMIN";
 
@@ -162,8 +177,10 @@ export function IncomeWorkspace() {
     [dailySeries],
   );
 
-  const activeCategoryLabel =
-    CATEGORY_TABS.find((t) => t.id === category)?.label ?? "সব আয় (All)";
+  const activeTabItem = CATEGORY_TABS.find((tab) => tab.id === category);
+  const activeCategoryLabel = activeTabItem
+    ? t(activeTabItem.labelBn, activeTabItem.labelEn)
+    : t("সব আয়", "All Income");
 
   const isMultiMonthRange = Boolean(
     chart?.effectiveStartDate &&
@@ -174,8 +191,8 @@ export function IncomeWorkspace() {
 
   const periodRangeLabel =
     startDate || endDate
-      ? `${chart?.effectiveStartDate ?? startDate} থেকে ${chart?.effectiveEndDate ?? endDate}`
-      : formatMonthLong(billingMonth);
+      ? `${chart?.effectiveStartDate ?? startDate} ${t("থেকে", "to")} ${chart?.effectiveEndDate ?? endDate}`
+      : formatMonthLong(billingMonth, lang);
 
   const resetModalForm = () => {
     setEditingRow(null);
@@ -291,11 +308,13 @@ export function IncomeWorkspace() {
       <div className="no-print flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">
-            আয়ের হিসাব (Income &amp; Collection Hub)
+            {t("আয়ের হিসাব", "Income & Collection Hub")}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            ছাত্রদের মাসিক ফি, অ্যাডমিশন ফি, অন্যান্য ফি এবং আউট ইনকাম (দান / অনুদান /
-            বিক্রি) — এক জায়গায় মাসিক চার্ট, মানি রশিদ ও PDF/CSV এক্সপোর্ট।
+            {t(
+              "ছাত্রদের মাসিক ফি, অ্যাডমিশন ফি, অন্যান্য ফি এবং আউট ইনকাম (দান / অনুদান / বিক্রি) — এক জায়গায় মাসিক চার্ট, মানি রশিদ ও PDF/CSV এক্সপোর্ট।",
+              "Student monthly fees, admission fees, other fees, and donations/out-income — unified chart, receipts, and PDF/CSV export.",
+            )}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
@@ -304,11 +323,11 @@ export function IncomeWorkspace() {
             className="inline-flex h-9 items-center gap-1.5 rounded-lg border bg-background px-3 text-sm font-medium hover:bg-muted"
           >
             <Scale className="h-4 w-4 text-primary" />
-            আয় বনাম খরচ (নিট)
+            {t("আয় বনাম খরচ (নিট)", "Income vs Expense (Net)")}
           </Link>
           <Button type="button" onClick={openCreateModal} className="gap-1.5">
             <Plus className="h-4 w-4" />
-            অন্যান্য আয় যুক্ত করুন
+            {t("অন্যান্য আয় যুক্ত করুন", "Add Other Income")}
           </Button>
         </div>
       </div>
@@ -330,7 +349,7 @@ export function IncomeWorkspace() {
                       : "bg-background text-foreground hover:bg-muted"
                   }`}
                 >
-                  {tab.label}
+                  {t(tab.labelBn, tab.labelEn)}
                 </button>
               );
             })}
@@ -461,7 +480,7 @@ export function IncomeWorkspace() {
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
               <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
                 <div className="flex items-center justify-between text-xs font-medium text-emerald-800">
-                  <span>সময়কালের মোট আয়</span>
+                  <span>{t("সময়কালের মোট আয়", "Total Period Income")}</span>
                   <TrendingUp className="h-4 w-4 text-emerald-600" />
                 </div>
                 <p className="mt-1.5 text-2xl font-bold text-emerald-900">
@@ -477,7 +496,7 @@ export function IncomeWorkspace() {
                 className="rounded-xl border bg-card p-4 text-left transition hover:border-emerald-300"
               >
                 <p className="text-xs font-medium text-muted-foreground">
-                  ছাত্রদের মাসিক ফি
+                  {t("ছাত্রদের মাসিক ফি", "Monthly Fees")}
                 </p>
                 <p className="mt-1.5 text-xl font-bold">
                   {formatBDT(chart.monthlyFeeTotal)}
@@ -489,7 +508,7 @@ export function IncomeWorkspace() {
                 className="rounded-xl border bg-card p-4 text-left transition hover:border-blue-300"
               >
                 <p className="text-xs font-medium text-muted-foreground">
-                  ছাত্রদের অ্যাডমিশন ফি
+                  {t("ছাত্রদের অ্যাডমিশন ফি", "Admission Fees")}
                 </p>
                 <p className="mt-1.5 text-xl font-bold text-blue-700">
                   {formatBDT(chart.admissionFeeTotal)}
@@ -501,7 +520,7 @@ export function IncomeWorkspace() {
                 className="rounded-xl border bg-card p-4 text-left transition hover:border-violet-300"
               >
                 <p className="text-xs font-medium text-muted-foreground">
-                  অন্যান্য ছাত্র ফি
+                  {t("অন্যান্য ছাত্র ফি", "Other Student Fees")}
                 </p>
                 <p className="mt-1.5 text-xl font-bold text-violet-700">
                   {formatBDT(chart.otherStudentFeeTotal)}
@@ -513,7 +532,7 @@ export function IncomeWorkspace() {
                 className="rounded-xl border bg-card p-4 text-left transition hover:border-amber-300"
               >
                 <p className="text-xs font-medium text-muted-foreground">
-                  অন্যান্য আয় (Out Income)
+                  {t("অন্যান্য আয় / অনুদান", "Other Income / Donations")}
                 </p>
                 <p className="mt-1.5 text-xl font-bold text-amber-700">
                   {formatBDT(chart.otherIncomeTotal)}
@@ -526,14 +545,19 @@ export function IncomeWorkspace() {
           <div className={receiptRow ? "no-print" : undefined}>
             <PrintableReportSheet
               school={chart.school}
-              title={`আয়ের চার্ট ও হিসাব — ${activeCategoryLabel}`}
-              subtitle="ভেরিফায়েড ছাত্র ফি, অ্যাডমিশন ফি এবং অন্যান্য আয়ের সমন্বিত প্রতিবেদন"
+              title={`${t("আয়ের চার্ট ও হিসাব", "Income Report & Ledger")} — ${activeCategoryLabel}`}
+              subtitle={t(
+                "ভেরিফায়েড ছাত্র ফি, অ্যাডমিশন ফি এবং অন্যান্য আয়ের সমন্বিত প্রতিবেদন",
+                "Unified report of verified student fees, admission fees, and donations/other income",
+              )}
               filterSummary={[
-                `সময়কাল: ${periodRangeLabel}`,
-                `ক্যাটাগরি: ${activeCategoryLabel}`,
-                ...(debouncedSearch ? [`খোঁজ: ${debouncedSearch}`] : []),
-                `প্রদর্শিত রেকর্ড: ${rows.length}`,
-                `প্রদর্শিত মোট: ${formatBDT(displayedTotal)}`,
+                `${t("সময়কাল", "Period")}: ${periodRangeLabel}`,
+                `${t("ক্যাটাগরি", "Category")}: ${activeCategoryLabel}`,
+                ...(debouncedSearch
+                  ? [`${t("খোঁজ", "Search")}: ${debouncedSearch}`]
+                  : []),
+                `${t("রেকর্ড", "Records")}: ${rows.length}`,
+                `${t("মোট", "Total")}: ${formatBDT(displayedTotal)}`,
               ]}
               generatedBy={user?.name}
               toolbarExtra={
@@ -745,13 +769,23 @@ export function IncomeWorkspace() {
                     <thead className="border-b bg-muted/40 uppercase text-muted-foreground">
                       <tr>
                         <th className="px-3 py-2">#</th>
-                        <th className="px-3 py-2">তারিখ ও রশিদ</th>
-                        <th className="px-3 py-2">ক্যাটাগরি</th>
-                        <th className="px-3 py-2">ছাত্র / উৎস</th>
-                        <th className="px-3 py-2">বিবরণ ও রেফারেন্স</th>
-                        <th className="px-3 py-2">মাধ্যম</th>
-                        <th className="px-3 py-2 text-right">টাকা (BDT)</th>
-                        <th className="no-print px-3 py-2 text-right">অ্যাকশন</th>
+                        <th className="px-3 py-2">
+                          {t("তারিখ ও রশিদ", "Date & Receipt")}
+                        </th>
+                        <th className="px-3 py-2">{t("ক্যাটাগরি", "Category")}</th>
+                        <th className="px-3 py-2">
+                          {t("ছাত্র / উৎস", "Student / Source")}
+                        </th>
+                        <th className="px-3 py-2">
+                          {t("বিবরণ ও রেফারেন্স", "Details & Ref")}
+                        </th>
+                        <th className="px-3 py-2">{t("মাধ্যম", "Method")}</th>
+                        <th className="px-3 py-2 text-right">
+                          {t("টাকা (BDT)", "Amount (BDT)")}
+                        </th>
+                        <th className="no-print px-3 py-2 text-right">
+                          {t("অ্যাকশন", "Actions")}
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y">
@@ -808,8 +842,13 @@ export function IncomeWorkspace() {
                               )}
                             </td>
                             <td className="whitespace-nowrap px-3 py-2 font-medium">
-                              {PAYMENT_METHOD_LABELS[row.paymentMethod] ??
-                                row.paymentMethod}
+                              {(() => {
+                                const pair =
+                                  PAYMENT_METHOD_LABELS[row.paymentMethod];
+                                return pair
+                                  ? t(pair[0], pair[1])
+                                  : row.paymentMethod;
+                              })()}
                             </td>
                             <td className="whitespace-nowrap px-3 py-2 text-right font-semibold text-emerald-700">
                               {formatBDT(row.amount)}
@@ -889,48 +928,65 @@ export function IncomeWorkspace() {
         open={modalOpen}
         onClose={closeModal}
         title={
-          editingRow ? "অন্যান্য আয় এডিট করুন" : "অন্যান্য আয় যুক্ত করুন (Add Out Income)"
+          editingRow
+            ? t("অন্যান্য আয় এডিট করুন", "Edit Other Income")
+            : t("অন্যান্য আয় যুক্ত করুন", "Add Other Income / Donation")
         }
-        description="দান/অনুদান, বই বা ফরম বিক্রি, ব্যাংক ট্রান্সফার, চেক অথবা অন্যান্য বাহ্যিক আয় লিপিবদ্ধ করুন।"
+        description={t(
+          "দান/অনুদান, বই বা ফরম বিক্রি, ব্যাংক ট্রান্সফার, চেক অথবা অন্যান্য বাহ্যিক আয় লিপিবদ্ধ করুন।",
+          "Record donations, grants, book/form sales, bank transfers, cheques, or other external income.",
+        )}
       >
         <form onSubmit={handleSubmitOtherIncome} className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="income-source">আয়ের উৎস (Source) *</Label>
+            <Label htmlFor="income-source">
+              {t("আয়ের উৎস (Source) *", "Income Source / Donor *")}
+            </Label>
             <Input
               id="income-source"
               required
               value={sourceLabel}
               onChange={(e) => setSourceLabel(e.target.value)}
-              placeholder="যেমন: দান / অনুদান, বই/কাগজ বিক্রি..."
+              placeholder={t(
+                "যেমন: দান / অনুদান, বই/কাগজ বিক্রি...",
+                "e.g. Donation / Grant, Book Sale...",
+              )}
             />
             <div className="flex flex-wrap gap-1.5 pt-1">
-              {SOURCE_LABEL_SUGGESTIONS.map((s) => (
+              {SOURCE_LABEL_SUGGESTIONS.map(([bnLabel, enLabel]) => (
                 <button
-                  key={s}
+                  key={enLabel}
                   type="button"
-                  onClick={() => setSourceLabel(s)}
+                  onClick={() => setSourceLabel(t(bnLabel, enLabel))}
                   className="rounded-full border bg-muted/40 px-2.5 py-0.5 text-[11px] font-medium hover:bg-muted"
                 >
-                  {s}
+                  {t(bnLabel, enLabel)}
                 </button>
               ))}
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="income-title">বিবরণ / শিরোনাম (Title) *</Label>
+            <Label htmlFor="income-title">
+              {t("বিবরণ / শিরোনাম *", "Description / Title *")}
+            </Label>
             <Input
               id="income-title"
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="যেমন: মসজিদ ফান্ডে অনুদান / বার্ষিক বই বিক্রি"
+              placeholder={t(
+                "যেমন: মসজিদ ফান্ডে অনুদান / বার্ষিক বই বিক্রি",
+                "e.g. Lillah Fund Donation / Annual Book Sale",
+              )}
             />
           </div>
 
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="space-y-1.5">
-              <Label htmlFor="income-amount">পরিমাণ (৳ BDT) *</Label>
+              <Label htmlFor="income-amount">
+                {t("পরিমাণ (৳ BDT) *", "Amount (BDT) *")}
+              </Label>
               <Input
                 id="income-amount"
                 type="number"
@@ -944,7 +1000,7 @@ export function IncomeWorkspace() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="income-date">তারিখ *</Label>
+              <Label htmlFor="income-date">{t("তারিখ *", "Date *")}</Label>
               <Input
                 id="income-date"
                 type="date"
@@ -954,7 +1010,7 @@ export function IncomeWorkspace() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="income-method">মাধ্যম *</Label>
+              <Label htmlFor="income-method">{t("মাধ্যম *", "Method *")}</Label>
               <select
                 id="income-method"
                 value={paymentMethod}
@@ -963,49 +1019,65 @@ export function IncomeWorkspace() {
                 }
                 className="h-9 w-full rounded-md border bg-background px-3 text-sm"
               >
-                {PAYMENT_METHODS.map((pm) => (
-                  <option key={pm} value={pm}>
-                    {PAYMENT_METHOD_LABELS[pm]}
-                  </option>
-                ))}
+                {PAYMENT_METHODS.map((pm) => {
+                  const pair = PAYMENT_METHOD_LABELS[pm];
+                  return (
+                    <option key={pm} value={pm}>
+                      {pair ? t(pair[0], pair[1]) : pm}
+                    </option>
+                  );
+                })}
               </select>
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="income-ref">রশিদ / TrxID / চেক নং (ঐচ্ছিক)</Label>
+            <Label htmlFor="income-ref">
+              {t(
+                "রশিদ / TrxID / চেক নং (ঐচ্ছিক)",
+                "Reference / TrxID / Cheque No (Optional)",
+              )}
+            </Label>
             <Input
               id="income-ref"
               value={referenceNo}
               onChange={(e) => setReferenceNo(e.target.value)}
-              placeholder="যেমন: CHQ-104 বা 9K2L8M4N"
+              placeholder={t(
+                "যেমন: CHQ-104 বা 9K2L8M4N",
+                "e.g. CHQ-104 or 9K2L8M4N",
+              )}
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="income-notes">অতিরিক্ত নোট (ঐচ্ছিক)</Label>
+            <Label htmlFor="income-notes">
+              {t("অতিরিক্ত নোট (ঐচ্ছিক)", "Notes (Optional)")}
+            </Label>
             <Textarea
               id="income-notes"
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="দাতার নাম / প্রয়োজনীয় মন্তব্য..."
+              placeholder={t(
+                "দাতার নাম / প্রয়োজনীয় মন্তব্য...",
+                "Donor name or remarks...",
+              )}
             />
           </div>
 
           <div className="flex justify-end gap-2 border-t pt-3">
             <Button type="button" variant="outline" onClick={closeModal}>
-              বাতিল
+              {t("বাতিল", "Cancel")}
             </Button>
             <Button
               type="submit"
               disabled={createMut.isPending || updateMut.isPending}
             >
               {createMut.isPending || updateMut.isPending
-                ? "সংরক্ষণ হচ্ছে..."
+                ? t("সংরক্ষণ হচ্ছে...", "Saving...")
                 : editingRow
-                  ? "আপডেট করুন"
-                  : "আয় সংরক্ষণ করুন"}
+                  ? t("আপডেট করুন", "Update")
+                  : t("আয় সংরক্ষণ করুন", "Save Income")}
             </Button>
           </div>
         </form>
@@ -1015,8 +1087,11 @@ export function IncomeWorkspace() {
       <Modal
         open={Boolean(deleteTarget)}
         onClose={() => setDeleteTarget(null)}
-        title="আয়ের এন্ট্রি মুছে ফেলুন"
-        description={`আপনি কি "${deleteTarget?.title ?? ""}" (${formatBDT(deleteTarget?.amount ?? 0)}) এন্ট্রিটি স্থায়ীভাবে মুছে ফেলতে চান?`}
+        title={t("আয়ের এন্ট্রি মুছে ফেলুন", "Delete Income Entry")}
+        description={t(
+          `আপনি কি "${deleteTarget?.title ?? ""}" (${formatBDT(deleteTarget?.amount ?? 0)}) এন্ট্রিটি স্থায়ীভাবে মুছে ফেলতে চান?`,
+          `Permanently delete "${deleteTarget?.title ?? ""}" (${formatBDT(deleteTarget?.amount ?? 0)})?`,
+        )}
       >
         <div className="flex justify-end gap-2">
           <Button
@@ -1024,7 +1099,7 @@ export function IncomeWorkspace() {
             variant="outline"
             onClick={() => setDeleteTarget(null)}
           >
-            বাতিল
+            {t("বাতিল", "Cancel")}
           </Button>
           <Button
             type="button"
@@ -1032,7 +1107,9 @@ export function IncomeWorkspace() {
             disabled={deleteMut.isPending}
             onClick={() => void handleConfirmDelete()}
           >
-            {deleteMut.isPending ? "মুছছে..." : "মুছে ফেলুন"}
+            {deleteMut.isPending
+              ? t("মুছছে...", "Deleting...")
+              : t("মুছে ফেলুন", "Delete")}
           </Button>
         </div>
       </Modal>
@@ -1041,11 +1118,11 @@ export function IncomeWorkspace() {
       <Modal
         open={Boolean(receiptRow)}
         onClose={() => setReceiptRow(null)}
-        title="মানি / অনুদান রশিদ (Donation & Money Receipt)"
+        title={t("মানি / অনুদান রশিদ", "Donation & Money Receipt")}
         description={
           receiptRow?.receiptNo
-            ? `রশিদ নং: ${receiptRow.receiptNo}`
-            : `এন্ট্রি #${receiptRow?.entryId ?? ""}`
+            ? `${t("রশিদ নং", "Receipt No")}: ${receiptRow.receiptNo}`
+            : `${t("এন্ট্রি", "Entry")} #${receiptRow?.entryId ?? ""}`
         }
       >
         {receiptRow && (
@@ -1053,39 +1130,57 @@ export function IncomeWorkspace() {
             <div className="space-y-2 rounded-xl border bg-muted/20 p-4">
               <div className="border-b pb-2 text-center">
                 <p className="text-base font-bold">
-                  {chart?.school.name ?? "প্রতিষ্ঠানের রশিদ"}
+                  {chart?.school.name ?? t("প্রতিষ্ঠানের রশিদ", "Money Receipt")}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  অফিসিয়াল মানি / অনুদান রশিদ (Money Receipt)
+                  {t(
+                    "অফিসিয়াল মানি / অনুদান রশিদ",
+                    "Official Money / Donation Receipt",
+                  )}
                 </p>
                 <p className="mt-0.5 font-mono text-xs font-semibold text-primary">
                   {receiptRow.receiptNo ?? `DON-${receiptRow.entryId}`}
                 </p>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">তারিখ</span>
+                <span className="text-muted-foreground">
+                  {t("তারিখ", "Date")}
+                </span>
                 <span className="font-mono font-medium">{receiptRow.date}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">আয়ের উৎস / দাতা</span>
+                <span className="text-muted-foreground">
+                  {t("আয়ের উৎস / দাতা", "Source / Donor")}
+                </span>
                 <span className="font-medium">
                   {receiptRow.sourceOrStudent}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">বিবরণ</span>
+                <span className="text-muted-foreground">
+                  {t("বিবরণ", "Description")}
+                </span>
                 <span className="font-medium">{receiptRow.title}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">পেমেন্ট মাধ্যম</span>
+                <span className="text-muted-foreground">
+                  {t("পেমেন্ট মাধ্যম", "Payment Method")}
+                </span>
                 <span className="font-medium">
-                  {PAYMENT_METHOD_LABELS[receiptRow.paymentMethod] ??
-                    receiptRow.paymentMethod}
+                  {(() => {
+                    const pair =
+                      PAYMENT_METHOD_LABELS[receiptRow.paymentMethod];
+                    return pair
+                      ? t(pair[0], pair[1])
+                      : receiptRow.paymentMethod;
+                  })()}
                 </span>
               </div>
               {receiptRow.referenceNo && (
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">রেফারেন্স / TrxID</span>
+                  <span className="text-muted-foreground">
+                    {t("রেফারেন্স / TrxID", "Reference / TrxID")}
+                  </span>
                   <span className="font-mono font-semibold">
                     {receiptRow.referenceNo}
                   </span>
@@ -1093,12 +1188,14 @@ export function IncomeWorkspace() {
               )}
               {receiptRow.notes && (
                 <div className="flex justify-between gap-4">
-                  <span className="text-muted-foreground">মন্তব্য</span>
+                  <span className="text-muted-foreground">
+                    {t("মন্তব্য", "Notes")}
+                  </span>
                   <span className="text-right text-xs">{receiptRow.notes}</span>
                 </div>
               )}
               <div className="flex justify-between border-t pt-2 text-base font-bold text-emerald-700">
-                <span>মোট প্রাপ্ত টাকা</span>
+                <span>{t("মোট প্রাপ্ত টাকা", "Amount Received")}</span>
                 <span>{formatBDT(receiptRow.amount)} BDT</span>
               </div>
             </div>
@@ -1108,7 +1205,7 @@ export function IncomeWorkspace() {
                 variant="outline"
                 onClick={() => setReceiptRow(null)}
               >
-                বন্ধ করুন
+                {t("বন্ধ করুন", "Close")}
               </Button>
               <Button
                 type="button"
@@ -1116,7 +1213,7 @@ export function IncomeWorkspace() {
                 className="gap-1.5"
               >
                 <Printer className="h-4 w-4" />
-                রশিদ প্রিন্ট / PDF
+                {t("রশিদ প্রিন্ট / PDF", "Print / Save PDF")}
               </Button>
             </div>
           </div>
@@ -1131,7 +1228,8 @@ export function IncomeWorkspace() {
         >
           <div className="border-b pb-3 text-center">
             <p className="text-lg font-bold">
-              {chart?.school.name ?? "Institution Money Receipt"}
+              {chart?.school.name ??
+                t("প্রতিষ্ঠানের মানি রশিদ", "Institution Money Receipt")}
             </p>
             {(chart?.school.address || chart?.school.phone) && (
               <p className="text-xs text-muted-foreground">
@@ -1141,55 +1239,61 @@ export function IncomeWorkspace() {
               </p>
             )}
             <p className="mt-1 text-sm font-semibold">
-              অফিসিয়াল মানি / অনুদান রশিদ (Money / Donation Receipt)
+              {t(
+                "অফিসিয়াল মানি / অনুদান রশিদ",
+                "Official Money / Donation Receipt",
+              )}
             </p>
             <p className="font-mono text-xs font-semibold">
-              রশিদ নং: {receiptRow.receiptNo ?? `DON-${receiptRow.entryId}`}
+              {t("রশিদ নং", "Receipt No")}:{" "}
+              {receiptRow.receiptNo ?? `DON-${receiptRow.entryId}`}
             </p>
           </div>
           <div className="space-y-2">
             <div className="flex justify-between">
-              <span>তারিখ (Date)</span>
+              <span>{t("তারিখ", "Date")}</span>
               <span className="font-mono font-medium">{receiptRow.date}</span>
             </div>
             <div className="flex justify-between">
-              <span>আয়ের উৎস / দাতা (Source)</span>
+              <span>{t("আয়ের উৎস / দাতা", "Source / Donor")}</span>
               <span className="font-medium">{receiptRow.sourceOrStudent}</span>
             </div>
             <div className="flex justify-between">
-              <span>বিবরণ (Description)</span>
+              <span>{t("বিবরণ", "Description")}</span>
               <span className="font-medium">{receiptRow.title}</span>
             </div>
             <div className="flex justify-between">
-              <span>মাধ্যম (Method)</span>
+              <span>{t("মাধ্যম", "Method")}</span>
               <span className="font-medium">
-                {PAYMENT_METHOD_LABELS[receiptRow.paymentMethod] ??
-                  receiptRow.paymentMethod}
+                {(() => {
+                  const pair = PAYMENT_METHOD_LABELS[receiptRow.paymentMethod];
+                  return pair ? t(pair[0], pair[1]) : receiptRow.paymentMethod;
+                })()}
               </span>
             </div>
             {receiptRow.referenceNo && (
               <div className="flex justify-between">
-                <span>রেফারেন্স / TrxID</span>
+                <span>{t("রেফারেন্স / TrxID", "Reference / TrxID")}</span>
                 <span className="font-mono">{receiptRow.referenceNo}</span>
               </div>
             )}
             {receiptRow.notes && (
               <div className="flex justify-between">
-                <span>নোট</span>
+                <span>{t("নোট", "Notes")}</span>
                 <span>{receiptRow.notes}</span>
               </div>
             )}
             <div className="flex justify-between border-t pt-2 text-base font-bold">
-              <span>মোট প্রাপ্ত টাকা (Amount Received)</span>
+              <span>{t("মোট প্রাপ্ত টাকা", "Amount Received")}</span>
               <span>{formatBDT(receiptRow.amount)} BDT</span>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-8 pt-12 text-center text-xs">
             <div className="mx-auto w-48 border-t border-slate-400 pt-1">
-              দাতা / জমাদানকারীর স্বাক্ষর
+              {t("দাতা / জমাদানকারীর স্বাক্ষর", "Donor / Payer Signature")}
             </div>
             <div className="mx-auto w-48 border-t border-slate-400 pt-1">
-              হিসাবরক্ষক / মুহতামিমের স্বাক্ষর
+              {t("হিসাবরক্ষক / মুহতামিমের স্বাক্ষর", "Accountant / Principal")}
             </div>
           </div>
         </div>

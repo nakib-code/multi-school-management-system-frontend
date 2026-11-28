@@ -17,13 +17,16 @@ import { Suspense, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
+import { LanguageSwitcher } from "@/components/shared/language-switcher";
 import { type LoginFormValues, loginSchema } from "@/features/auth/schema";
 import { getApiErrorMessage } from "@/lib/api";
 import { useAuth } from "@/providers/auth-provider";
+import { useLanguage } from "@/providers/language-provider";
 
 function LoginPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { t } = useLanguage();
 
   const { user, isAuthenticated, isLoading, login } = useAuth();
 
@@ -70,8 +73,11 @@ function LoginPageContent() {
     try {
       await login(values);
 
-      toast.success("Login successful", {
-        description: "Welcome back. Redirecting...",
+      toast.success(t("সফলভাবে লগইন হয়েছে", "Login successful"), {
+        description: t(
+          "স্বাগতম। ড্যাশবোর্ডে নেওয়া হচ্ছে...",
+          "Welcome back. Redirecting...",
+        ),
       });
 
       /**
@@ -81,10 +87,10 @@ function LoginPageContent() {
     } catch (error) {
       const message = getApiErrorMessage(
         error,
-        "Invalid email/phone or password",
+        t("ভুল ইমেইল/ফোন অথবা পাসওয়ার্ড", "Invalid email/phone or password"),
       );
 
-      toast.error("Login failed", {
+      toast.error(t("লগইন ব্যর্থ হয়েছে", "Login failed"), {
         description: message,
       });
     }
@@ -95,7 +101,7 @@ function LoginPageContent() {
       <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
         <div className="flex items-center gap-2 text-sm text-slate-500">
           <Loader2 className="h-4 w-4 animate-spin text-[#00a99d]" />
-          Checking authentication...
+          {t("লগইন যাচাই করা হচ্ছে...", "Checking authentication...")}
         </div>
       </main>
     );
@@ -143,24 +149,37 @@ function LoginPageContent() {
             <div className="max-w-xl">
               <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#00d2c4]/30 bg-[#00d2c4]/10 px-4 py-2 text-xs font-bold uppercase tracking-[0.12em] text-[#5ff5eb]">
                 <LogIn className="h-4 w-4" />
-                Welcome Back
+                {t("আবারও স্বাগতম", "Welcome Back")}
               </div>
 
               <h1 className="text-4xl font-black leading-tight tracking-tight xl:text-5xl">
-                Manage Your School
-                <span className="block text-[#00d2c4]">From One Place</span>
+                {t("আপনার প্রতিষ্ঠান পরিচালনা করুন", "Manage Your School")}
+                <span className="block text-[#00d2c4]">
+                  {t("এক প্ল্যাটফর্ম থেকেই", "From One Place")}
+                </span>
               </h1>
 
               <p className="mt-6 max-w-lg text-base leading-7 text-white/60">
-                Sign in to access your dashboard and manage students,
-                admissions, teachers, payments, and more.
+                {t(
+                  "শিক্ষার্থী, ভর্তি, শিক্ষক, হাজিরা, ফি ও হিসাব-নিকাশ পরিচালনা করতে আপনার ড্যাশবোর্ডে লগইন করুন।",
+                  "Sign in to access your dashboard and manage students, admissions, teachers, payments, and more.",
+                )}
               </p>
 
               <div className="mt-8 space-y-3">
                 {[
-                  "Manage students and admissions",
-                  "Track school activities",
-                  "Access your dashboard securely",
+                  t(
+                    "শিক্ষার্থী ও অনলাইন ভর্তি পরিচালনা",
+                    "Manage students and admissions",
+                  ),
+                  t(
+                    "প্রতিষ্ঠানের দৈনন্দিন কার্যক্রম ও হিসাব ট্র্যাকিং",
+                    "Track school activities and accounts",
+                  ),
+                  t(
+                    "নিরাপদ রোল-ভিত্তিক ড্যাশবোর্ড অ্যাক্সেস",
+                    "Access your dashboard securely",
+                  ),
                 ].map((item) => (
                   <div
                     key={item}
@@ -178,7 +197,8 @@ function LoginPageContent() {
 
             {/* Footer */}
             <p className="text-xs text-white/30">
-              © {new Date().getFullYear()} SchoolHub. All rights reserved.
+              © {new Date().getFullYear()} MadrasaOS.{" "}
+              {t("সর্বস্বত্ব সংরক্ষিত।", "All rights reserved.")}
             </p>
           </div>
         </section>
@@ -188,14 +208,17 @@ function LoginPageContent() {
         ================================================== */}
         <section className="flex items-center justify-center px-4 py-10 sm:px-6 lg:px-10">
           <div className="w-full max-w-md">
-            {/* Back */}
-            <Link
-              href="/"
-              className="mb-7 inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-[#008f87]"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Back to home
-            </Link>
+            {/* Top Bar: Back + Language Switcher */}
+            <div className="mb-7 flex items-center justify-between gap-2">
+              <Link
+                href="/"
+                className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-[#008f87]"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                {t("হোমে ফিরে যান", "Back to home")}
+              </Link>
+              <LanguageSwitcher compact />
+            </div>
 
             {/* Card */}
             <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl shadow-slate-200/60">
@@ -206,11 +229,14 @@ function LoginPageContent() {
                 </div>
 
                 <h2 className="mt-5 text-2xl font-black tracking-tight text-[#061842]">
-                  Welcome Back
+                  {t("স্বাগতম", "Welcome Back")}
                 </h2>
 
                 <p className="mt-2 text-sm leading-6 text-slate-500">
-                  Sign in to continue to your SchoolHub account.
+                  {t(
+                    "আপনার অ্যাকাউন্টে প্রবেশ করতে লগইন করুন।",
+                    "Sign in to continue to your account.",
+                  )}
                 </p>
               </div>
 
@@ -226,7 +252,7 @@ function LoginPageContent() {
                     className="flex items-center gap-1.5 text-sm font-semibold text-[#061842]"
                   >
                     <Mail className="h-4 w-4 text-[#008f87]" />
-                    Phone Number or Email
+                    {t("মোবাইল নম্বর অথবা ইমেইল", "Phone Number or Email")}
                   </label>
 
                   <div className="relative">
@@ -235,7 +261,10 @@ function LoginPageContent() {
                       type="text"
                       inputMode="email"
                       autoComplete="username"
-                      placeholder="Phone (01XXXXXXXXX) or Email"
+                      placeholder={t(
+                        "মোবাইল (01XXXXXXXXX) অথবা ইমেইল",
+                        "Phone (01XXXXXXXXX) or Email",
+                      )}
                       {...register("email")}
                       className={`${inputClass(!!errors.email)} pl-10`}
                     />
@@ -244,8 +273,10 @@ function LoginPageContent() {
                   </div>
 
                   <p className="text-[11px] text-slate-500">
-                    Guardians can sign in directly using their registered mobile
-                    number (e.g. 017XXXXXXXX).
+                    {t(
+                      "অভিভাবকরা নিবন্ধিত মোবাইল নম্বর (যেমন: 017XXXXXXXX) দিয়ে সরাসরি লগইন করতে পারবেন।",
+                      "Guardians can sign in directly using their registered mobile number (e.g. 017XXXXXXXX).",
+                    )}
                   </p>
 
                   {errors.email && (
@@ -266,14 +297,14 @@ function LoginPageContent() {
                       className="flex items-center gap-1.5 text-sm font-semibold text-[#061842]"
                     >
                       <LockKeyhole className="h-4 w-4 text-[#008f87]" />
-                      Password
+                      {t("পাসওয়ার্ড", "Password")}
                     </label>
 
                     <Link
                       href="/auth/forgot-password"
                       className="text-xs font-semibold text-[#008f87] transition hover:text-[#061842] hover:underline"
                     >
-                      Forgot password?
+                      {t("পাসওয়ার্ড ভুলে গেছেন?", "Forgot password?")}
                     </Link>
                   </div>
 
@@ -282,7 +313,7 @@ function LoginPageContent() {
                       id="password"
                       type={showPassword ? "text" : "password"}
                       autoComplete="current-password"
-                      placeholder="Enter your password"
+                      placeholder={t("আপনার পাসওয়ার্ড লিখুন", "Enter your password")}
                       {...register("password")}
                       className={`${inputClass(!!errors.password)} pl-10 pr-11`}
                     />
@@ -294,7 +325,9 @@ function LoginPageContent() {
                       onClick={() => setShowPassword((current) => !current)}
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-[#061842]"
                       aria-label={
-                        showPassword ? "Hide password" : "Show password"
+                        showPassword
+                          ? t("পাসওয়ার্ড লুকান", "Hide password")
+                          : t("পাসওয়ার্ড দেখুন", "Show password")
                       }
                     >
                       {showPassword ? (
@@ -324,12 +357,12 @@ function LoginPageContent() {
                   {isSubmitting ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      Signing in...
+                      {t("লগইন হচ্ছে...", "Signing in...")}
                     </>
                   ) : (
                     <>
                       <LogIn className="h-4 w-4" />
-                      Sign In
+                      {t("লগইন করুন", "Sign In")}
                     </>
                   )}
                 </button>
@@ -337,12 +370,12 @@ function LoginPageContent() {
 
               {/* Register */}
               <div className="border-t border-slate-200 bg-slate-50 px-6 py-6 text-center text-sm text-slate-500">
-                Don&apos;t have a school account?{" "}
+                {t("প্রতিষ্ঠানের অ্যাকাউন্ট নেই?", "Don't have a school account?")}{" "}
                 <Link
                   href="/auth/school-register"
                   className="font-semibold text-[#008f87] transition hover:text-[#061842] hover:underline"
                 >
-                  Register your school
+                  {t("প্রতিষ্ঠান নিবন্ধন করুন", "Register your school")}
                 </Link>
               </div>
             </div>

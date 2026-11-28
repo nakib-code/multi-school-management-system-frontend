@@ -61,11 +61,22 @@ import {
 import { useSchoolPaymentMethods } from "@/features/school-settings/hooks";
 import { getApiErrorMessage } from "@/lib/api";
 import { useAuth } from "@/providers/auth-provider";
+import { useLanguage } from "@/providers/language-provider";
 
-const ACCOUNT_TYPE_LABEL: Record<string, string> = {
-  PERSONAL: "Send Money",
-  MERCHANT: "Make Payment",
-  AGENT: "Cash Out",
+const ACCOUNT_TYPE_LABEL: Record<string, { bn: string; en: string }> = {
+  PERSONAL: { bn: "সেন্ড মানি", en: "Send Money" },
+  MERCHANT: { bn: "মেক পেমেন্ট", en: "Make Payment" },
+  AGENT: { bn: "ক্যাশ আউট", en: "Cash Out" },
+};
+
+const FEE_STATUS_LABELS: Record<string, { bn: string; en: string }> = {
+  PENDING: { bn: "অপরিশোধিত", en: "PENDING" },
+  PARTIAL: { bn: "আংশিক", en: "PARTIAL" },
+  OVERDUE: { bn: "মেয়াদোত্তীর্ণ", en: "OVERDUE" },
+  PAID: { bn: "পরিশোধিত", en: "PAID" },
+  WAIVED: { bn: "মওকুফ", en: "WAIVED" },
+  VERIFIED: { bn: "যাচাইকৃত", en: "VERIFIED" },
+  REJECTED: { bn: "বাতিল", en: "REJECTED" },
 };
 
 const getFeeBadgeClass = (status: string) => {
@@ -89,6 +100,7 @@ const getFeeBadgeClass = (status: string) => {
 
 export function FeesWorkspace() {
   const { user } = useAuth();
+  const { t, isBn } = useLanguage();
   const schoolId = user?.schoolId ?? 0;
   const canManage = user?.role === "ADMIN" || user?.role === "MANAGER";
   const isAdmin = user?.role === "ADMIN";
@@ -459,11 +471,18 @@ export function FeesWorkspace() {
   );
 
   if (feesQuery.isLoading)
-    return <LoadingState message="Loading fees & payments..." />;
+    return (
+      <LoadingState
+        message={t("ফি ও পেমেন্ট তথ্য লোড হচ্ছে...", "Loading fees & payments...")}
+      />
+    );
   if (feesQuery.isError) {
     return (
       <ErrorState
-        message={getApiErrorMessage(feesQuery.error, "Failed to load fees")}
+        message={getApiErrorMessage(
+          feesQuery.error,
+          t("ফির তথ্য লোড করা যায়নি", "Failed to load fees"),
+        )}
         onRetry={() => feesQuery.refetch()}
       />
     );
@@ -472,9 +491,11 @@ export function FeesWorkspace() {
   const handleCopy = async (value: string, label: string) => {
     try {
       await navigator.clipboard.writeText(value);
-      toast.success(`${label} copied`);
+      toast.success(t(`${label} কপি হয়েছে`, `${label} copied`));
     } catch {
-      toast.error(`Failed to copy ${label.toLowerCase()}`);
+      toast.error(
+        t(`${label} কপি করা যায়নি`, `Failed to copy ${label.toLowerCase()}`),
+      );
     }
   };
 
@@ -702,15 +723,29 @@ export function FeesWorkspace() {
   };
 
   const heading = isGuardian
-    ? "My Children's Fees & Payments"
+    ? t("সন্তানের ফি ও পেমেন্ট", "My Children's Fees & Payments")
     : isStudent
-      ? "My Fees & Payments"
-      : "Student Fees & Collections";
+      ? t("আমার ফি ও পেমেন্ট", "My Fees & Payments")
+      : t("শিক্ষার্থী ফি ও আদায়", "Student Fees & Collections");
   const subheading = isGuardian
-    ? "View tuition invoices, submit bKash/Nagad/Rocket payments, and print verified receipts."
+    ? t(
+        "টিউশন ইনভয়েস দেখুন, বিকাশ/নগদ/রকেট পেমেন্ট জমা দিন এবং যাচাইকৃত রসিদ প্রিন্ট করুন।",
+        "View tuition invoices, submit bKash/Nagad/Rocket payments, and print verified receipts.",
+      )
     : isStudent
-      ? "Track your fee invoices, remaining balance, and payment verification status."
-      : "Issue individual or class-wide invoices, record counter cash, and verify mobile banking payments.";
+      ? t(
+          "আপনার ফি ইনভয়েস, বকেয়া এবং পেমেন্ট যাচাইয়ের অবস্থা দেখুন।",
+          "Track your fee invoices, remaining balance, and payment verification status.",
+        )
+      : t(
+          "একক বা শ্রেণিভিত্তিক ফি ইনভয়েস তৈরি করুন, ক্যাশ আদায় লিপিবদ্ধ করুন এবং মোবাইল ব্যাংকিং পেমেন্ট যাচাই করুন।",
+          "Issue individual or class-wide invoices, record counter cash, and verify mobile banking payments.",
+        );
+
+  const statusText = (status: string) => {
+    const entry = FEE_STATUS_LABELS[status];
+    return entry ? (isBn ? entry.bn : entry.en) : status;
+  };
 
   return (
     <div className="space-y-6">
@@ -726,14 +761,14 @@ export function FeesWorkspace() {
               className="inline-flex h-9 items-center gap-1.5 rounded-md border bg-background px-3 text-sm font-medium hover:bg-muted"
             >
               <UserX className="h-4 w-4 text-amber-600" />
-              বকেয়া তালিকা
+              {t("বকেয়া তালিকা", "Defaulters")}
             </Link>
             <Link
               href={`${user?.role === "MANAGER" ? "/dashboard/manager/reports" : "/dashboard/admin/reports"}?tab=fees`}
               className="inline-flex h-9 items-center gap-1.5 rounded-md border bg-background px-3 text-sm font-medium hover:bg-muted"
             >
               <FileDown className="h-4 w-4 text-primary" />
-              Class Chart / PDF
+              {t("ক্লাস চার্ট / PDF", "Class Chart / PDF")}
             </Link>
             <Button
               variant="outline"
@@ -741,11 +776,11 @@ export function FeesWorkspace() {
               className="gap-1.5"
             >
               <Layers className="h-4 w-4" />
-              Bulk Generate Class Fees
+              {t("একসাথে ক্লাস ফি তৈরি", "Bulk Generate Class Fees")}
             </Button>
             <Button onClick={() => setCreateOpen(true)} className="gap-1.5">
               <Plus className="h-4 w-4" />
-              Create Fee Invoice
+              {t("নতুন ফি ইনভয়েস", "Create Fee Invoice")}
             </Button>
           </div>
         )}
@@ -755,7 +790,7 @@ export function FeesWorkspace() {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border bg-card p-4">
           <p className="text-xs font-medium uppercase text-muted-foreground">
-            Total Billed
+            {t("মোট বিল", "Total Billed")}
           </p>
           <p className="mt-1 text-2xl font-bold">
             ৳{kpis.totalBilled.toLocaleString()}
@@ -763,7 +798,7 @@ export function FeesWorkspace() {
         </div>
         <div className="rounded-xl border bg-card p-4">
           <p className="text-xs font-medium uppercase text-muted-foreground">
-            Total Paid
+            {t("মোট আদায়", "Total Paid")}
           </p>
           <p className="mt-1 text-2xl font-bold text-emerald-700">
             ৳{kpis.totalPaid.toLocaleString()}
@@ -771,7 +806,7 @@ export function FeesWorkspace() {
         </div>
         <div className="rounded-xl border bg-card p-4">
           <p className="text-xs font-medium uppercase text-muted-foreground">
-            Remaining Due
+            {t("মোট বকেয়া", "Remaining Due")}
           </p>
           <p className="mt-1 text-2xl font-bold text-amber-700">
             ৳{kpis.totalDue.toLocaleString()}
@@ -779,7 +814,9 @@ export function FeesWorkspace() {
         </div>
         <div className="rounded-xl border bg-card p-4">
           <p className="text-xs font-medium uppercase text-muted-foreground">
-            {canManage ? "Pending Reviews / Overdue" : "Overdue / Pending"}
+            {canManage
+              ? t("পেন্ডিং যাচাই / মেয়াদোত্তীর্ণ", "Pending Reviews / Overdue")
+              : t("মেয়াদোত্তীর্ণ / পেন্ডিং", "Overdue / Pending")}
           </p>
           <p className="mt-1 text-2xl font-bold">
             {canManage ? (
@@ -831,7 +868,7 @@ export function FeesWorkspace() {
                 : "border-transparent text-muted-foreground"
             }`}
           >
-            Fee Invoices ({filteredFees.length})
+            {t("ফি ইনভয়েস", "Fee Invoices")} ({filteredFees.length})
           </button>
           <button
             type="button"
@@ -842,7 +879,8 @@ export function FeesWorkspace() {
                 : "border-transparent text-muted-foreground"
             }`}
           >
-            Payment Submissions ({filteredPayments.length})
+            {t("পেমেন্ট তালিকা", "Payment Submissions")} ({filteredPayments.length}
+            )
             {kpis.pendingPaymentsCount > 0 && (
               <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">
                 {kpis.pendingPaymentsCount}
@@ -859,8 +897,8 @@ export function FeesWorkspace() {
               onChange={(e) => setSearchText(e.target.value)}
               placeholder={
                 tab === "fees"
-                  ? "Search student or fee..."
-                  : "Search TrxID, student..."
+                  ? t("শিক্ষার্থী বা ফি খুঁজুন...", "Search student or fee...")
+                  : t("TrxID বা শিক্ষার্থী খুঁজুন...", "Search TrxID, student...")
               }
               className="h-9 w-52 pl-8 text-sm"
             />
@@ -871,7 +909,7 @@ export function FeesWorkspace() {
               onChange={(e) => setStudentFilter(e.target.value)}
               className="h-9 rounded-md border bg-background px-2.5 text-sm"
             >
-              <option value="ALL">All Students</option>
+              <option value="ALL">{t("সকল শিক্ষার্থী", "All Students")}</option>
               {studentOptions.map(([id, name]) => (
                 <option key={id} value={String(id)}>
                   {name}
@@ -886,7 +924,7 @@ export function FeesWorkspace() {
                 onChange={(e) => setFeeTypeFilter(e.target.value)}
                 className="h-9 rounded-md border bg-background px-2.5 text-sm"
               >
-                <option value="ALL">All Fee Types</option>
+                <option value="ALL">{t("সকল ফির ধরন", "All Fee Types")}</option>
                 {ALL_FEE_TYPES.map((ft) => (
                   <option key={ft.value} value={ft.value}>
                     {ft.label}
@@ -903,7 +941,7 @@ export function FeesWorkspace() {
                     }}
                     className="h-9 rounded-md border bg-background px-2.5 text-sm"
                   >
-                    <option value="ALL">All Classes</option>
+                    <option value="ALL">{t("সকল শ্রেণি", "All Classes")}</option>
                     {activeClasses.map((c) => (
                       <option key={c.id} value={String(c.id)}>
                         {c.name}
@@ -916,7 +954,7 @@ export function FeesWorkspace() {
                       onChange={(e) => setSectionFilter(e.target.value)}
                       className="h-9 rounded-md border bg-background px-2.5 text-sm"
                     >
-                      <option value="ALL">All Sections</option>
+                      <option value="ALL">{t("সকল শাখা", "All Sections")}</option>
                       {filterSections.map((s) => (
                         <option key={s.id} value={String(s.id)}>
                           {s.name}
@@ -931,12 +969,12 @@ export function FeesWorkspace() {
                 onChange={(e) => setStatusFilter(e.target.value)}
                 className="h-9 rounded-md border bg-background px-2.5 text-sm"
               >
-                <option value="ALL">All Statuses</option>
-                <option value="PENDING">Pending</option>
-                <option value="PARTIAL">Partial</option>
-                <option value="OVERDUE">Overdue</option>
-                <option value="PAID">Paid</option>
-                <option value="WAIVED">Waived</option>
+                <option value="ALL">{t("সকল অবস্থা", "All Statuses")}</option>
+                <option value="PENDING">{t("অপরিশোধিত", "Pending")}</option>
+                <option value="PARTIAL">{t("আংশিক", "Partial")}</option>
+                <option value="OVERDUE">{t("মেয়াদোত্তীর্ণ", "Overdue")}</option>
+                <option value="PAID">{t("পরিশোধিত", "Paid")}</option>
+                <option value="WAIVED">{t("মওকুফ", "Waived")}</option>
               </select>
             </>
           )}
@@ -948,21 +986,28 @@ export function FeesWorkspace() {
         filteredFees.length === 0 ? (
           <EmptyState
             icon={CreditCard}
-            title="No matching fee invoices"
-            description="Issued student tuition, exam, and other fees will appear here."
+            title={t("কোনো ফি ইনভয়েস পাওয়া যায়নি", "No matching fee invoices")}
+            description={t(
+              "শিক্ষার্থীদের টিউশন, পরীক্ষা ও অন্যান্য ফি ইনভয়েস এখানে দেখাবে।",
+              "Issued student tuition, exam, and other fees will appear here.",
+            )}
           />
         ) : (
           <div className="overflow-x-auto rounded-xl border bg-card">
             <table className="w-full text-left text-sm">
               <thead className="border-b bg-muted/40 text-xs uppercase text-muted-foreground">
                 <tr>
-                  <th className="px-4 py-3">Student</th>
-                  <th className="px-4 py-3">Fee Title</th>
-                  <th className="px-4 py-3">Billed / Paid</th>
-                  <th className="px-4 py-3">Remaining</th>
-                  <th className="px-4 py-3">Due Date</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Action</th>
+                  <th className="px-4 py-3">{t("শিক্ষার্থী", "Student")}</th>
+                  <th className="px-4 py-3">{t("ফির বিবরণ", "Fee Title")}</th>
+                  <th className="px-4 py-3">
+                    {t("বিল / পরিশোধিত", "Billed / Paid")}
+                  </th>
+                  <th className="px-4 py-3">{t("বকেয়া", "Remaining")}</th>
+                  <th className="px-4 py-3">{t("শেষ তারিখ", "Due Date")}</th>
+                  <th className="px-4 py-3">{t("অবস্থা", "Status")}</th>
+                  <th className="px-4 py-3 text-right">
+                    {t("কার্যক্রম", "Action")}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -974,7 +1019,7 @@ export function FeesWorkspace() {
                     <td className="px-4 py-3 font-medium">
                       {f.student
                         ? `${f.student.firstName} ${f.student.lastName ?? ""}`
-                        : `Student #${f.studentId}`}
+                        : `${t("শিক্ষার্থী", "Student")} #${f.studentId}`}
                     </td>
                     <td className="px-4 py-3">
                       <p className="font-medium">{f.title}</p>
@@ -990,22 +1035,23 @@ export function FeesWorkspace() {
                           <span className="ml-1.5 rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold text-violet-800">
                             {f.concessionType
                               ? CONCESSION_TYPE_LABELS[f.concessionType]
-                              : "ছাড়"}{" "}
+                              : t("ছাড়", "Discount")}{" "}
                             −৳{f.concessionAmountNum.toLocaleString()}
                           </span>
                         )}
                       </p>
                       <p className="text-xs text-emerald-700">
-                        Paid: ৳{f.verifiedPaid.toLocaleString()}
+                        {t("আদায়:", "Paid:")} ৳{f.verifiedPaid.toLocaleString()}
                         {f.waivedAmountNum > 0 && (
                           <span className="ml-1.5 text-slate-600">
-                            • Waived: ৳{f.waivedAmountNum.toLocaleString()}
+                            • {t("মওকুফ:", "Waived:")} ৳
+                            {f.waivedAmountNum.toLocaleString()}
                           </span>
                         )}
                       </p>
                       {f.waiverReason && (
                         <p className="text-[10px] text-muted-foreground">
-                          মওকুফ কারণ: {f.waiverReason}
+                          {t("মওকুফ কারণ:", "Waiver reason:")} {f.waiverReason}
                         </p>
                       )}
                     </td>
@@ -1034,12 +1080,12 @@ export function FeesWorkspace() {
                         <span
                           className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${getFeeBadgeClass(f.displayStatus)}`}
                         >
-                          {f.displayStatus}
+                          {statusText(f.displayStatus)}
                         </span>
                         {f.hasPendingPayment && (
                           <span className="inline-flex items-center gap-1 text-[10px] font-medium text-amber-700">
                             <Clock className="h-3 w-3" />
-                            Review Pending
+                            {t("যাচাই অপেক্ষমাণ", "Review Pending")}
                           </span>
                         )}
                       </div>
@@ -1058,7 +1104,9 @@ export function FeesWorkspace() {
                             ) : (
                               <Smartphone className="h-3.5 w-3.5" />
                             )}
-                            {canManage ? "Record / Pay" : "Pay Now"}
+                            {canManage
+                              ? t("আদায় / পেমেন্ট", "Record / Pay")
+                              : t("পরিশোধ করুন", "Pay Now")}
                           </Button>
                         )}
                         {canManage && (
@@ -1066,7 +1114,7 @@ export function FeesWorkspace() {
                             size="sm"
                             variant="ghost"
                             onClick={() => openEditFee(f)}
-                            title="Edit / Waive fee"
+                            title={t("সম্পাদনা / মওকুফ", "Edit / Waive fee")}
                           >
                             <Pencil className="h-4 w-4" />
                           </Button>
@@ -1077,7 +1125,7 @@ export function FeesWorkspace() {
                             variant="ghost"
                             onClick={() => setDeleteTarget(f)}
                             className="text-destructive"
-                            title="Delete fee"
+                            title={t("ফি মুছুন", "Delete fee")}
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
@@ -1091,32 +1139,46 @@ export function FeesWorkspace() {
           </div>
         )
       ) : paymentsQuery.isLoading ? (
-        <LoadingState message="Loading payment submissions..." />
+        <LoadingState
+          message={t(
+            "পেমেন্ট তালিকা লোড হচ্ছে...",
+            "Loading payment submissions...",
+          )}
+        />
       ) : paymentsQuery.isError ? (
         <ErrorState
           message={getApiErrorMessage(
             paymentsQuery.error,
-            "Failed to load payment submissions",
+            t("পেমেন্ট তালিকা লোড করা যায়নি", "Failed to load payment submissions"),
           )}
           onRetry={() => paymentsQuery.refetch()}
         />
       ) : filteredPayments.length === 0 ? (
         <EmptyState
           icon={Smartphone}
-          title="No payment submissions yet"
-          description="Submitted bKash, Nagad, Rocket, and Cash payments will appear here."
+          title={t("এখনো কোনো পেমেন্ট জমা হয়নি", "No payment submissions yet")}
+          description={t(
+            "বিকাশ, নগদ, রকেট এবং নগদ পেমেন্টসমূহ এখানে দেখা যাবে।",
+            "Submitted bKash, Nagad, Rocket, and Cash payments will appear here.",
+          )}
         />
       ) : (
         <div className="overflow-x-auto rounded-xl border bg-card">
           <table className="w-full text-left text-sm">
             <thead className="border-b bg-muted/40 text-xs uppercase text-muted-foreground">
               <tr>
-                <th className="px-4 py-3">Student &amp; Fee</th>
-                <th className="px-4 py-3">Method &amp; TrxID</th>
-                <th className="px-4 py-3">Sender</th>
-                <th className="px-4 py-3">Amount</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Action</th>
+                <th className="px-4 py-3">
+                  {t("শিক্ষার্থী ও ফি", "Student & Fee")}
+                </th>
+                <th className="px-4 py-3">
+                  {t("মাধ্যম ও TrxID", "Method & TrxID")}
+                </th>
+                <th className="px-4 py-3">{t("প্রেরক", "Sender")}</th>
+                <th className="px-4 py-3">{t("পরিমাণ", "Amount")}</th>
+                <th className="px-4 py-3">{t("অবস্থা", "Status")}</th>
+                <th className="px-4 py-3 text-right">
+                  {t("কার্যক্রম", "Action")}
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y">
@@ -1127,14 +1189,16 @@ export function FeesWorkspace() {
                     <td className="px-4 py-3 font-medium">
                       {p.student
                         ? `${p.student.firstName} ${p.student.lastName ?? ""}`
-                        : `Student #${p.studentId}`}
+                        : `${t("শিক্ষার্থী", "Student")} #${p.studentId}`}
                       <p className="text-xs text-muted-foreground">
                         {p.fee?.title ?? ""}
                       </p>
                       {p.status === "REJECTED" && p.rejectionReason && (
                         <div className="mt-1.5 flex items-start gap-1.5 rounded-md border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs text-red-700">
                           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                          <span>Rejected: {p.rejectionReason}</span>
+                          <span>
+                            {t("বাতিলের কারণ:", "Rejected:")} {p.rejectionReason}
+                          </span>
                         </div>
                       )}
                     </td>
@@ -1154,7 +1218,7 @@ export function FeesWorkspace() {
                       <span
                         className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${getFeeBadgeClass(p.status)}`}
                       >
-                        {p.status}
+                        {statusText(p.status)}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-right">
@@ -1168,7 +1232,7 @@ export function FeesWorkspace() {
                               className="gap-1"
                             >
                               <CheckCircle2 className="h-3.5 w-3.5" />
-                              Verify
+                              {t("যাচাই", "Verify")}
                             </Button>
                             <Button
                               size="sm"
@@ -1177,7 +1241,7 @@ export function FeesWorkspace() {
                               className="gap-1"
                             >
                               <XCircle className="h-3.5 w-3.5" />
-                              Reject
+                              {t("বাতিল", "Reject")}
                             </Button>
                           </>
                         )}
@@ -1189,7 +1253,7 @@ export function FeesWorkspace() {
                             className="h-8 gap-1 px-2.5 text-xs"
                           >
                             <Printer className="h-3.5 w-3.5" />
-                            Receipt
+                            {t("রসিদ", "Receipt")}
                           </Button>
                         )}
                         {p.status === "REJECTED" &&
@@ -1211,7 +1275,7 @@ export function FeesWorkspace() {
                               className="h-8 gap-1 px-2.5 text-xs"
                             >
                               <RotateCcw className="h-3.5 w-3.5" />
-                              Resubmit
+                              {t("পুনরায় জমা", "Resubmit")}
                             </Button>
                           )}
                       </div>
@@ -1228,11 +1292,11 @@ export function FeesWorkspace() {
       <Modal
         open={createOpen}
         onClose={closeCreateModal}
-        title="Create Student Fee Invoice"
+        title={t("নতুন শিক্ষার্থী ফি ইনভয়েস", "Create Student Fee Invoice")}
       >
         <form onSubmit={handleCreateFee} className="space-y-4">
           <div className="space-y-1">
-            <Label>Enrolled Student</Label>
+            <Label>{t("ভর্তিকৃত শিক্ষার্থী", "Enrolled Student")}</Label>
             <select
               required
               value={feeForm.enrollmentId}
@@ -1241,19 +1305,21 @@ export function FeesWorkspace() {
               }
               className="h-9 w-full rounded-md border bg-background px-3 text-sm"
             >
-              <option value="">Select enrollment...</option>
+              <option value="">
+                {t("শিক্ষার্থী নির্বাচন করুন...", "Select enrollment...")}
+              </option>
               {enrollments.map((en) => (
                 <option key={en.id} value={en.id}>
                   {en.student
                     ? `${en.student.firstName} ${en.student.lastName ?? ""} (${en.class?.name ?? ""})`
-                    : `Enrollment #${en.id}`}
+                    : `${t("ভর্তি", "Enrollment")} #${en.id}`}
                 </option>
               ))}
             </select>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
-              <Label>Fee Type</Label>
+              <Label>{t("ফির ধরন", "Fee Type")}</Label>
               <select
                 value={feeForm.feeType}
                 onChange={(e) => {
@@ -1276,7 +1342,7 @@ export function FeesWorkspace() {
               </select>
             </div>
             <div className="space-y-1">
-              <Label>Amount (BDT)</Label>
+              <Label>{t("টাকার পরিমাণ (৳)", "Amount (BDT)")}</Label>
               <Input
                 type="number"
                 min={1}
@@ -1293,7 +1359,9 @@ export function FeesWorkspace() {
             <div className="grid gap-3 sm:grid-cols-2">
               {feeForm.feeType === "MONTHLY" && (
                 <div className="space-y-1">
-                  <Label>Billing Month (Optional)</Label>
+                  <Label>
+                    {t("বিলিং মাস (ঐচ্ছিক)", "Billing Month (Optional)")}
+                  </Label>
                   <Input
                     type="month"
                     value={feeForm.billingMonth}
@@ -1305,7 +1373,9 @@ export function FeesWorkspace() {
               )}
               {feeForm.feeType === "EXAM" && (
                 <div className="space-y-1">
-                  <Label>Linked Exam (Optional)</Label>
+                  <Label>
+                    {t("সংশ্লিষ্ট পরীক্ষা (ঐচ্ছিক)", "Linked Exam (Optional)")}
+                  </Label>
                   <select
                     value={feeForm.examId}
                     onChange={(e) =>
@@ -1313,7 +1383,9 @@ export function FeesWorkspace() {
                     }
                     className="h-9 w-full rounded-md border bg-background px-3 text-sm"
                   >
-                    <option value="">Select exam...</option>
+                    <option value="">
+                      {t("পরীক্ষা নির্বাচন...", "Select exam...")}
+                    </option>
                     {exams.map((ex) => (
                       <option key={ex.id} value={ex.id}>
                         {ex.name}
@@ -1326,10 +1398,10 @@ export function FeesWorkspace() {
           )}
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
-              <Label>Title</Label>
+              <Label>{t("শিরোনাম", "Title")}</Label>
               <Input
                 required
-                placeholder="November Tuition Fee"
+                placeholder={t("নভেম্বর মাসিক বেতন", "November Tuition Fee")}
                 value={feeForm.title}
                 onChange={(e) =>
                   setFeeForm({ ...feeForm, title: e.target.value })
@@ -1337,7 +1409,7 @@ export function FeesWorkspace() {
               />
             </div>
             <div className="space-y-1">
-              <Label>Due Date</Label>
+              <Label>{t("শেষ তারিখ", "Due Date")}</Label>
               <Input
                 type="date"
                 required
@@ -1349,7 +1421,7 @@ export function FeesWorkspace() {
             </div>
           </div>
           <div className="space-y-1">
-            <Label>Description (Optional)</Label>
+            <Label>{t("বিবরণ (ঐচ্ছিক)", "Description (Optional)")}</Label>
             <Textarea
               rows={2}
               value={feeForm.description}
@@ -1360,10 +1432,12 @@ export function FeesWorkspace() {
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="outline" onClick={closeCreateModal}>
-              Cancel
+              {t("বাতিল", "Cancel")}
             </Button>
             <Button type="submit" disabled={createFeeMut.isPending}>
-              {createFeeMut.isPending ? "Creating..." : "Create Fee"}
+              {createFeeMut.isPending
+                ? t("তৈরি হচ্ছে...", "Creating...")
+                : t("ফি তৈরি করুন", "Create Fee")}
             </Button>
           </div>
         </form>
@@ -1373,13 +1447,16 @@ export function FeesWorkspace() {
       <Modal
         open={bulkOpen}
         onClose={closeBulkModal}
-        title="Bulk Generate Class Fees"
-        description="Automatically issue invoices to all active enrolled students in a class (existing duplicates are skipped)."
+        title={t("একসাথে ক্লাস ফি তৈরি করুন", "Bulk Generate Class Fees")}
+        description={t(
+          "একটি শ্রেণির সকল সক্রিয় শিক্ষার্থীর জন্য স্বয়ংক্রিয়ভাবে ইনভয়েস তৈরি করুন (আগে তৈরি থাকলে বাদ যাবে)।",
+          "Automatically issue invoices to all active enrolled students in a class (existing duplicates are skipped).",
+        )}
       >
         <form onSubmit={handleBulkCreateFee} className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
-              <Label>Class</Label>
+              <Label>{t("শ্রেণি", "Class")}</Label>
               <select
                 required
                 value={bulkForm.classId}
@@ -1392,7 +1469,9 @@ export function FeesWorkspace() {
                 }
                 className="h-9 w-full rounded-md border bg-background px-3 text-sm"
               >
-                <option value="">Select class...</option>
+                <option value="">
+                  {t("শ্রেণি নির্বাচন করুন...", "Select class...")}
+                </option>
                 {activeClasses.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
@@ -1401,7 +1480,7 @@ export function FeesWorkspace() {
               </select>
             </div>
             <div className="space-y-1">
-              <Label>Section (Optional)</Label>
+              <Label>{t("শাখা (ঐচ্ছিক)", "Section (Optional)")}</Label>
               <select
                 value={bulkForm.sectionId}
                 onChange={(e) =>
@@ -1410,7 +1489,7 @@ export function FeesWorkspace() {
                 disabled={!bulkForm.classId}
                 className="h-9 w-full rounded-md border bg-background px-3 text-sm disabled:opacity-50"
               >
-                <option value="">All sections</option>
+                <option value="">{t("সকল শাখা", "All sections")}</option>
                 {activeSections.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name}
@@ -1421,7 +1500,7 @@ export function FeesWorkspace() {
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="space-y-1">
-              <Label>Academic Year</Label>
+              <Label>{t("শিক্ষাবর্ষ", "Academic Year")}</Label>
               <Input
                 value={bulkForm.academicYear}
                 onChange={(e) =>
@@ -1431,7 +1510,7 @@ export function FeesWorkspace() {
               />
             </div>
             <div className="space-y-1">
-              <Label>Fee Type</Label>
+              <Label>{t("ফির ধরন", "Fee Type")}</Label>
               <select
                 value={bulkForm.feeType}
                 onChange={(e) => {
@@ -1454,7 +1533,7 @@ export function FeesWorkspace() {
               </select>
             </div>
             <div className="space-y-1">
-              <Label>Amount (BDT)</Label>
+              <Label>{t("টাকার পরিমাণ (৳)", "Amount (BDT)")}</Label>
               <Input
                 type="number"
                 min={1}
@@ -1471,7 +1550,9 @@ export function FeesWorkspace() {
             <div className="grid gap-3 sm:grid-cols-2">
               {bulkForm.feeType === "MONTHLY" && (
                 <div className="space-y-1">
-                  <Label>Billing Month (Optional)</Label>
+                  <Label>
+                    {t("বিলিং মাস (ঐচ্ছিক)", "Billing Month (Optional)")}
+                  </Label>
                   <Input
                     type="month"
                     value={bulkForm.billingMonth}
@@ -1486,7 +1567,9 @@ export function FeesWorkspace() {
               )}
               {bulkForm.feeType === "EXAM" && (
                 <div className="space-y-1">
-                  <Label>Linked Exam (Optional)</Label>
+                  <Label>
+                    {t("সংশ্লিষ্ট পরীক্ষা (ঐচ্ছিক)", "Linked Exam (Optional)")}
+                  </Label>
                   <select
                     value={bulkForm.examId}
                     onChange={(e) =>
@@ -1494,7 +1577,9 @@ export function FeesWorkspace() {
                     }
                     className="h-9 w-full rounded-md border bg-background px-3 text-sm"
                   >
-                    <option value="">Select exam...</option>
+                    <option value="">
+                      {t("পরীক্ষা নির্বাচন...", "Select exam...")}
+                    </option>
                     {exams.map((ex) => (
                       <option key={ex.id} value={ex.id}>
                         {ex.name}
@@ -1507,10 +1592,13 @@ export function FeesWorkspace() {
           )}
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
-              <Label>Invoice Title</Label>
+              <Label>{t("ইনভয়েস শিরোনাম", "Invoice Title")}</Label>
               <Input
                 required
-                placeholder="December 2026 Monthly Fee"
+                placeholder={t(
+                  "ডিসেম্বর ২০২৬ মাসিক বেতন",
+                  "December 2026 Monthly Fee",
+                )}
                 value={bulkForm.title}
                 onChange={(e) =>
                   setBulkForm({ ...bulkForm, title: e.target.value })
@@ -1518,7 +1606,7 @@ export function FeesWorkspace() {
               />
             </div>
             <div className="space-y-1">
-              <Label>Due Date</Label>
+              <Label>{t("শেষ তারিখ", "Due Date")}</Label>
               <Input
                 type="date"
                 required
@@ -1531,12 +1619,12 @@ export function FeesWorkspace() {
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="outline" onClick={closeBulkModal}>
-              Cancel
+              {t("বাতিল", "Cancel")}
             </Button>
             <Button type="submit" disabled={bulkCreateFeeMut.isPending}>
               {bulkCreateFeeMut.isPending
-                ? "Generating..."
-                : "Generate Invoices"}
+                ? t("তৈরি হচ্ছে...", "Generating...")
+                : t("ইনভয়েস তৈরি করুন", "Generate Invoices")}
             </Button>
           </div>
         </form>
@@ -1546,10 +1634,14 @@ export function FeesWorkspace() {
       <Modal
         open={Boolean(payFee)}
         onClose={() => setPayFee(null)}
-        title={canManage ? "Record / Submit Fee Payment" : "Submit Fee Payment"}
+        title={
+          canManage
+            ? t("ফি পেমেন্ট লিপিবদ্ধ / জমা দিন", "Record / Submit Fee Payment")
+            : t("ফি পেমেন্ট জমা দিন", "Submit Fee Payment")
+        }
         description={
           payFee
-            ? `${payFee.title} — Invoice ৳${Number(payFee.amount).toLocaleString()}`
+            ? `${payFee.title} — ${t("ইনভয়েস", "Invoice")} ৳${Number(payFee.amount).toLocaleString()}`
             : ""
         }
       >
@@ -1557,7 +1649,10 @@ export function FeesWorkspace() {
           {payForm.paymentMethod !== "CASH" && schoolPaymentMethods && (
             <div className="space-y-2 rounded-xl border bg-muted/30 p-3">
               <p className="text-xs font-semibold text-foreground">
-                School Mobile Banking Receiver Numbers
+                {t(
+                  "প্রতিষ্ঠানের মোবাইল ব্যাংকিং নম্বরসমূহ",
+                  "School Mobile Banking Receiver Numbers",
+                )}
               </p>
               <div className="grid gap-2 sm:grid-cols-3">
                 {mfsProviders.map((item) => (
@@ -1584,12 +1679,16 @@ export function FeesWorkspace() {
                         {item.label}
                       </span>
                       <span className="rounded bg-muted px-1 py-0.5 text-[9px] text-muted-foreground">
-                        {ACCOUNT_TYPE_LABEL[item.type] ?? item.type}
+                        {ACCOUNT_TYPE_LABEL[item.type]
+                          ? isBn
+                            ? ACCOUNT_TYPE_LABEL[item.type].bn
+                            : ACCOUNT_TYPE_LABEL[item.type].en
+                          : item.type}
                       </span>
                     </button>
                     <div className="mt-1 flex items-center justify-between gap-1">
                       <p className="font-mono text-[11px] text-foreground">
-                        {item.number ?? "Not configured"}
+                        {item.number ?? t("সেট করা নেই", "Not configured")}
                       </p>
                       {item.number && (
                         <button
@@ -1597,11 +1696,14 @@ export function FeesWorkspace() {
                           onClick={() =>
                             void handleCopy(
                               item.number as string,
-                              `${item.label} number`,
+                              `${item.label} ${t("নম্বর", "number")}`,
                             )
                           }
                           className="rounded border p-0.5 text-muted-foreground hover:bg-muted"
-                          title={`Copy ${item.label}`}
+                          title={t(
+                            `${item.label} কপি করুন`,
+                            `Copy ${item.label}`,
+                          )}
                         >
                           <Copy className="h-3 w-3" />
                         </button>
@@ -1619,7 +1721,7 @@ export function FeesWorkspace() {
           )}
 
           <div className="space-y-1">
-            <Label>Payment Method</Label>
+            <Label>{t("পেমেন্ট মাধ্যম", "Payment Method")}</Label>
             <select
               value={payForm.paymentMethod}
               onChange={(e) =>
@@ -1633,10 +1735,15 @@ export function FeesWorkspace() {
               {canManage && (
                 <>
                   <option value="CASH">
-                    Cash (Office Counter — Instant Verified)
+                    {t(
+                      "নগদ (অফিস কাউন্টার — তাৎক্ষণিক যাচাইকৃত)",
+                      "Cash (Office Counter — Instant Verified)",
+                    )}
                   </option>
-                  <option value="BANK_TRANSFER">Bank Transfer</option>
-                  <option value="CHEQUE">Cheque</option>
+                  <option value="BANK_TRANSFER">
+                    {t("ব্যাংক ট্রান্সফার", "Bank Transfer")}
+                  </option>
+                  <option value="CHEQUE">{t("চেক", "Cheque")}</option>
                 </>
               )}
               {mfsProviders.map((item) => (
@@ -1646,7 +1753,7 @@ export function FeesWorkspace() {
                   disabled={!item.number && !canManage}
                 >
                   {item.label}
-                  {!item.number ? " (Not configured)" : ""}
+                  {!item.number ? t(" (সেট করা নেই)", " (Not configured)") : ""}
                 </option>
               ))}
             </select>
@@ -1658,7 +1765,7 @@ export function FeesWorkspace() {
                 payForm.paymentMethod === "NAGAD" ||
                 payForm.paymentMethod === "ROCKET") && (
                 <div className="space-y-1">
-                  <Label>Sender Number</Label>
+                  <Label>{t("প্রেরকের নম্বর", "Sender Number")}</Label>
                   <Input
                     required
                     placeholder="01XXXXXXXXX"
@@ -1679,10 +1786,10 @@ export function FeesWorkspace() {
               >
                 <Label>
                   {payForm.paymentMethod === "BANK_TRANSFER"
-                    ? "Bank Transfer Reference No"
+                    ? t("ব্যাংক রেফারেন্স নম্বর", "Bank Transfer Reference No")
                     : payForm.paymentMethod === "CHEQUE"
-                      ? "Cheque Number"
-                      : "Transaction ID (TrxID)"}
+                      ? t("চেক নম্বর", "Cheque Number")
+                      : t("ট্রানজেকশন আইডি (TrxID)", "Transaction ID (TrxID)")}
                 </Label>
                 <Input
                   required
@@ -1705,7 +1812,7 @@ export function FeesWorkspace() {
           )}
 
           <div className="space-y-1">
-            <Label>Paid Amount (BDT)</Label>
+            <Label>{t("পরিশোধিত টাকা (৳)", "Paid Amount (BDT)")}</Label>
             <Input
               type="number"
               min={1}
@@ -1719,13 +1826,16 @@ export function FeesWorkspace() {
           </div>
 
           <div className="space-y-1">
-            <Label>Remarks (Optional)</Label>
+            <Label>{t("মন্তব্য (ঐচ্ছিক)", "Remarks (Optional)")}</Label>
             <Textarea
               rows={2}
               placeholder={
                 payForm.paymentMethod === "CASH"
-                  ? "e.g. Received at accounts desk"
-                  : "Optional note"
+                  ? t(
+                      "যেমন: হিসাব শাখায় নগদ গ্রহণ",
+                      "e.g. Received at accounts desk",
+                    )
+                  : t("ঐচ্ছিক নোট", "Optional note")
               }
               value={payForm.remarks}
               onChange={(e) =>
@@ -1736,8 +1846,10 @@ export function FeesWorkspace() {
 
           {!canManage && !hasConfiguredMfs && (
             <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-              No school mobile banking account is configured yet. Please contact
-              the school office before submitting an online payment.
+              {t(
+                "প্রতিষ্ঠানের কোনো মোবাইল ব্যাংকিং অ্যাকাউন্ট এখনো সেট করা হয়নি। অনলাইন পেমেন্ট জমা দেওয়ার আগে অফিসের সাথে যোগাযোগ করুন।",
+                "No school mobile banking account is configured yet. Please contact the school office before submitting an online payment.",
+              )}
             </div>
           )}
 
@@ -1747,7 +1859,7 @@ export function FeesWorkspace() {
               variant="outline"
               onClick={() => setPayFee(null)}
             >
-              Cancel
+              {t("বাতিল", "Cancel")}
             </Button>
             <Button
               type="submit"
@@ -1756,10 +1868,10 @@ export function FeesWorkspace() {
               }
             >
               {submitPayMut.isPending
-                ? "Processing..."
+                ? t("প্রক্রিয়াধীন...", "Processing...")
                 : payForm.paymentMethod === "CASH"
-                  ? "Record Cash Payment"
-                  : "Submit Payment"}
+                  ? t("নগদ পেমেন্ট সংরক্ষণ করুন", "Record Cash Payment")
+                  : t("পেমেন্ট জমা দিন", "Submit Payment")}
             </Button>
           </div>
         </form>
@@ -1772,13 +1884,16 @@ export function FeesWorkspace() {
           setRejectId(null);
           setRejectReason("");
         }}
-        title="Reject Student Payment"
+        title={t("পেমেন্ট বাতিল করুন", "Reject Student Payment")}
       >
         <div className="space-y-4">
           <Textarea
             value={rejectReason}
             onChange={(e) => setRejectReason(e.target.value)}
-            placeholder="Reason for rejecting this TrxID (min 3 characters)..."
+            placeholder={t(
+              "এই TrxID বাতিল করার কারণ লিখুন (কমপক্ষে ৩ অক্ষর)...",
+              "Reason for rejecting this TrxID (min 3 characters)...",
+            )}
             rows={3}
           />
           <div className="flex justify-end gap-2">
@@ -1789,7 +1904,7 @@ export function FeesWorkspace() {
                 setRejectReason("");
               }}
             >
-              Cancel
+              {t("বাতিল", "Cancel")}
             </Button>
             <Button
               variant="destructive"
@@ -1798,7 +1913,7 @@ export function FeesWorkspace() {
                 rejectReason.trim().length < 3 || rejectPayMut.isPending
               }
             >
-              Confirm Reject
+              {t("বাতিল নিশ্চিত করুন", "Confirm Reject")}
             </Button>
           </div>
         </div>
@@ -1808,11 +1923,11 @@ export function FeesWorkspace() {
       <Modal
         open={Boolean(editFee)}
         onClose={() => setEditFee(null)}
-        title="Edit / Waive Student Fee"
+        title={t("ফি সম্পাদনা / মওকুফ করুন", "Edit / Waive Student Fee")}
       >
         <form onSubmit={handleUpdateFee} className="space-y-4">
           <div className="space-y-1">
-            <Label>Title</Label>
+            <Label>{t("শিরোনাম", "Title")}</Label>
             <Input
               required
               value={editFeeForm.title}
@@ -1823,7 +1938,7 @@ export function FeesWorkspace() {
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
-              <Label>Amount (BDT)</Label>
+              <Label>{t("টাকার পরিমাণ (৳)", "Amount (BDT)")}</Label>
               <Input
                 type="number"
                 min={0}
@@ -1836,7 +1951,7 @@ export function FeesWorkspace() {
               />
             </div>
             <div className="space-y-1">
-              <Label>Status</Label>
+              <Label>{t("অবস্থা", "Status")}</Label>
               <select
                 value={editFeeForm.status}
                 disabled={!isAdmin}
@@ -1848,18 +1963,20 @@ export function FeesWorkspace() {
                 }
                 className="h-9 w-full rounded-md border bg-background px-3 text-sm disabled:opacity-60"
               >
-                <option value="PENDING">Pending</option>
-                <option value="PARTIAL">Partial</option>
-                <option value="OVERDUE">Overdue</option>
-                <option value="PAID">Paid</option>
-                <option value="WAIVED">Waived (Remaining Forgiven)</option>
+                <option value="PENDING">{t("অপরিশোধিত", "Pending")}</option>
+                <option value="PARTIAL">{t("আংশিক", "Partial")}</option>
+                <option value="OVERDUE">{t("মেয়াদোত্তীর্ণ", "Overdue")}</option>
+                <option value="PAID">{t("পরিশোধিত", "Paid")}</option>
+                <option value="WAIVED">
+                  {t("মওকুফ (বাকি টাকা মওকুফ)", "Waived (Remaining Forgiven)")}
+                </option>
               </select>
             </div>
           </div>
           {isAdmin ? (
             <div className="grid gap-3 rounded-xl border bg-muted/20 p-3 sm:grid-cols-2">
               <div className="space-y-1">
-                <Label>আংশিক / পূর্ণ মওকুফ (Waived Amount ৳)</Label>
+                <Label>{t("আংশিক / পূর্ণ মওকুফ (৳)", "Waived Amount (৳)")}</Label>
                 <Input
                   type="number"
                   min={0}
@@ -1874,13 +1991,19 @@ export function FeesWorkspace() {
                   }
                 />
                 <p className="text-[10px] text-muted-foreground">
-                  আগে পরিশোধিত টাকা অক্ষুণ্ণ রেখে বাকি টাকা মওকুফ করুন।
+                  {t(
+                    "আগে পরিশোধিত টাকা অক্ষুণ্ণ রেখে বাকি টাকা মওকুফ করুন।",
+                    "Waive remaining balance while preserving previously verified payments.",
+                  )}
                 </p>
               </div>
               <div className="space-y-1">
-                <Label>মওকুফের কারণ (Waiver Reason)</Label>
+                <Label>{t("মওকুফের কারণ", "Waiver Reason")}</Label>
                 <Input
-                  placeholder="যেমন: এতিম / আর্থিক অসচ্ছলতা / মুহতামিমের অনুমোদন"
+                  placeholder={t(
+                    "যেমন: এতিম / আর্থিক অসচ্ছলতা / মুহতামিমের অনুমোদন",
+                    "e.g. Orphan / financial hardship / Principal approval",
+                  )}
                   value={editFeeForm.waiverReason}
                   onChange={(e) =>
                     setEditFeeForm({
@@ -1893,11 +2016,14 @@ export function FeesWorkspace() {
             </div>
           ) : (
             <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-              আংশিক বা পূর্ণ ফি মওকুফ (Waiver) অনুমোদনের ক্ষমতা শুধু School Admin-এর।
+              {t(
+                "আংশিক বা পূর্ণ ফি মওকুফ (Waiver) অনুমোদনের ক্ষমতা শুধু School Admin-এর।",
+                "Only the School Admin can approve partial or full fee waivers.",
+              )}
             </p>
           )}
           <div className="space-y-1">
-            <Label>Due Date</Label>
+            <Label>{t("শেষ তারিখ", "Due Date")}</Label>
             <Input
               type="date"
               required
@@ -1908,10 +2034,15 @@ export function FeesWorkspace() {
             />
           </div>
           <div className="space-y-1">
-            <Label>Description / Notes (Optional)</Label>
+            <Label>
+              {t("বিবরণ / নোট (ঐচ্ছিক)", "Description / Notes (Optional)")}
+            </Label>
             <Textarea
               rows={2}
-              placeholder="Optional notes or waiver reason..."
+              placeholder={t(
+                "ঐচ্ছিক নোট বা মওকুফের বিবরণ...",
+                "Optional notes or waiver reason...",
+              )}
               value={editFeeForm.description}
               onChange={(e) =>
                 setEditFeeForm({ ...editFeeForm, description: e.target.value })
@@ -1924,10 +2055,12 @@ export function FeesWorkspace() {
               variant="outline"
               onClick={() => setEditFee(null)}
             >
-              Cancel
+              {t("বাতিল", "Cancel")}
             </Button>
             <Button type="submit" disabled={updateFeeMut.isPending}>
-              {updateFeeMut.isPending ? "Saving..." : "Save Changes"}
+              {updateFeeMut.isPending
+                ? t("সংরক্ষণ হচ্ছে...", "Saving...")
+                : t("পরিবর্তন সংরক্ষণ করুন", "Save Changes")}
             </Button>
           </div>
         </form>
@@ -1937,8 +2070,11 @@ export function FeesWorkspace() {
       <Modal
         open={Boolean(deleteTarget)}
         onClose={() => setDeleteTarget(null)}
-        title="Delete Fee Invoice"
-        description={`Are you sure you want to delete "${deleteTarget?.title ?? ""}" (৳${Number(deleteTarget?.amount ?? 0).toLocaleString()})?`}
+        title={t("ফি ইনভয়েস মুছুন", "Delete Fee Invoice")}
+        description={t(
+          `আপনি কি নিশ্চিত "${deleteTarget?.title ?? ""}" (৳${Number(deleteTarget?.amount ?? 0).toLocaleString()}) মুছতে চান?`,
+          `Are you sure you want to delete "${deleteTarget?.title ?? ""}" (৳${Number(deleteTarget?.amount ?? 0).toLocaleString()})?`,
+        )}
       >
         <div className="flex justify-end gap-2">
           <Button
@@ -1946,7 +2082,7 @@ export function FeesWorkspace() {
             variant="outline"
             onClick={() => setDeleteTarget(null)}
           >
-            Cancel
+            {t("বাতিল", "Cancel")}
           </Button>
           <Button
             type="button"
@@ -1954,7 +2090,9 @@ export function FeesWorkspace() {
             disabled={deleteFeeMut.isPending}
             onClick={() => void handleConfirmDelete()}
           >
-            {deleteFeeMut.isPending ? "Deleting..." : "Confirm Delete"}
+            {deleteFeeMut.isPending
+              ? t("মুছে ফেলা হচ্ছে...", "Deleting...")
+              : t("মুছে ফেলুন", "Confirm Delete")}
           </Button>
         </div>
       </Modal>
@@ -1963,55 +2101,68 @@ export function FeesWorkspace() {
       <Modal
         open={Boolean(receiptPayment)}
         onClose={() => setReceiptPayment(null)}
-        title="Fee Payment Receipt"
-        description={`Official receipt #${receiptPayment?.receiptNo ?? `FEE-${receiptPayment?.id ?? ""}`}`}
+        title={t("ফি পেমেন্ট রসিদ", "Fee Payment Receipt")}
+        description={`${t("অফিসিয়াল রসিদ নং", "Official receipt #")}${receiptPayment?.receiptNo ?? `FEE-${receiptPayment?.id ?? ""}`}`}
       >
         {receiptPayment && (
           <div className="space-y-4 text-sm">
             <div className="space-y-2 rounded-xl border bg-muted/20 p-4">
               <div className="border-b pb-2 text-center">
                 <p className="text-base font-bold">
-                  Official Fee Payment Receipt
+                  {t("অফিসিয়াল ফি পেমেন্ট রসিদ", "Official Fee Payment Receipt")}
                 </p>
                 <p className="font-mono text-xs text-muted-foreground">
-                  Receipt #
+                  {t("রসিদ #", "Receipt #")}
                   {receiptPayment.receiptNo ?? `FEE-${receiptPayment.id}`}
                 </p>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">Receipt No</span>
+                <span className="text-muted-foreground">
+                  {t("রসিদ নং", "Receipt No")}
+                </span>
                 <span className="font-mono font-semibold">
                   {receiptPayment.receiptNo ?? `FEE-${receiptPayment.id}`}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">Student</span>
+                <span className="text-muted-foreground">
+                  {t("শিক্ষার্থী", "Student")}
+                </span>
                 <span className="font-medium">
                   {receiptPayment.student
                     ? `${receiptPayment.student.firstName} ${receiptPayment.student.lastName ?? ""} (${receiptPayment.student.studentId})`
-                    : `Student #${receiptPayment.studentId}`}
+                    : `${t("শিক্ষার্থী", "Student")} #${receiptPayment.studentId}`}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">Fee Invoice</span>
+                <span className="text-muted-foreground">
+                  {t("ফি ইনভয়েস", "Fee Invoice")}
+                </span>
                 <span className="font-medium">
-                  {receiptPayment.fee?.title ?? `Fee #${receiptPayment.feeId}`}
+                  {receiptPayment.fee?.title ??
+                    `${t("ফি", "Fee")} #${receiptPayment.feeId}`}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">Method</span>
+                <span className="text-muted-foreground">
+                  {t("মাধ্যম", "Method")}
+                </span>
                 <span className="font-medium">
                   {receiptPayment.paymentMethod}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">TrxID / Ref</span>
+                <span className="text-muted-foreground">
+                  {t("TrxID / রেফারেন্স", "TrxID / Ref")}
+                </span>
                 <span className="font-mono font-semibold">
                   {receiptPayment.trxId}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">Date</span>
+                <span className="text-muted-foreground">
+                  {t("তারিখ", "Date")}
+                </span>
                 <span>
                   {new Date(
                     receiptPayment.verifiedAt ?? receiptPayment.paidAt,
@@ -2019,7 +2170,7 @@ export function FeesWorkspace() {
                 </span>
               </div>
               <div className="flex justify-between border-t pt-2 text-base font-bold">
-                <span>Amount Paid</span>
+                <span>{t("পরিশোধিত টাকা", "Amount Paid")}</span>
                 <span>
                   ৳{Number(receiptPayment.paidAmount).toLocaleString()} BDT
                 </span>
@@ -2031,7 +2182,7 @@ export function FeesWorkspace() {
                 variant="outline"
                 onClick={() => setReceiptPayment(null)}
               >
-                Close
+                {t("বন্ধ করুন", "Close")}
               </Button>
               <Button
                 type="button"
@@ -2039,7 +2190,7 @@ export function FeesWorkspace() {
                 className="gap-1.5"
               >
                 <Printer className="h-4 w-4" />
-                Print / Save PDF
+                {t("প্রিন্ট / PDF সংরক্ষণ", "Print / Save PDF")}
               </Button>
             </div>
           </div>
@@ -2053,40 +2204,44 @@ export function FeesWorkspace() {
           className="print-only space-y-3 rounded-xl border p-6 text-sm"
         >
           <div className="border-b pb-3 text-center">
-            <p className="text-lg font-bold">Official Fee Payment Receipt</p>
+            <p className="text-lg font-bold">
+              {t("অফিসিয়াল ফি পেমেন্ট রসিদ", "Official Fee Payment Receipt")}
+            </p>
             <p className="font-mono text-xs text-muted-foreground">
-              Receipt #{receiptPayment.receiptNo ?? `FEE-${receiptPayment.id}`}
+              {t("রসিদ #", "Receipt #")}
+              {receiptPayment.receiptNo ?? `FEE-${receiptPayment.id}`}
             </p>
           </div>
           <div className="space-y-2">
             <div className="flex justify-between">
-              <span>Student</span>
+              <span>{t("শিক্ষার্থী", "Student")}</span>
               <span className="font-medium">
                 {receiptPayment.student
                   ? `${receiptPayment.student.firstName} ${receiptPayment.student.lastName ?? ""} (${receiptPayment.student.studentId})`
-                  : `Student #${receiptPayment.studentId}`}
+                  : `${t("শিক্ষার্থী", "Student")} #${receiptPayment.studentId}`}
               </span>
             </div>
             <div className="flex justify-between">
-              <span>Fee Invoice</span>
+              <span>{t("ফি ইনভয়েস", "Fee Invoice")}</span>
               <span className="font-medium">
-                {receiptPayment.fee?.title ?? `Fee #${receiptPayment.feeId}`}
+                {receiptPayment.fee?.title ??
+                  `${t("ফি", "Fee")} #${receiptPayment.feeId}`}
               </span>
             </div>
             <div className="flex justify-between">
-              <span>Payment Method</span>
+              <span>{t("পেমেন্ট মাধ্যম", "Payment Method")}</span>
               <span className="font-medium">
                 {receiptPayment.paymentMethod}
               </span>
             </div>
             <div className="flex justify-between">
-              <span>TrxID / Reference</span>
+              <span>{t("TrxID / রেফারেন্স", "TrxID / Reference")}</span>
               <span className="font-mono font-semibold">
                 {receiptPayment.trxId}
               </span>
             </div>
             <div className="flex justify-between">
-              <span>Date</span>
+              <span>{t("তারিখ", "Date")}</span>
               <span>
                 {new Date(
                   receiptPayment.verifiedAt ?? receiptPayment.paidAt,
@@ -2094,7 +2249,7 @@ export function FeesWorkspace() {
               </span>
             </div>
             <div className="flex justify-between border-t pt-2 text-base font-bold">
-              <span>Amount Paid</span>
+              <span>{t("পরিশোধিত টাকা", "Amount Paid")}</span>
               <span>
                 ৳{Number(receiptPayment.paidAmount).toLocaleString()} BDT
               </span>
@@ -2102,10 +2257,10 @@ export function FeesWorkspace() {
           </div>
           <div className="grid grid-cols-2 gap-8 pt-10 text-center text-xs">
             <div className="mx-auto w-44 border-t border-slate-400 pt-1">
-              Guardian / Payer
+              {t("অভিভাবক / প্রদানকারী", "Guardian / Payer")}
             </div>
             <div className="mx-auto w-44 border-t border-slate-400 pt-1">
-              Authorized Receiver
+              {t("হিসাবরক্ষক / গ্রহণকারী", "Authorized Receiver")}
             </div>
           </div>
         </div>

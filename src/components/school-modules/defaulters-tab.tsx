@@ -17,6 +17,7 @@ import {
 import { useDebounce } from "@/hooks/use-debounce";
 import { getApiErrorMessage } from "@/lib/api";
 import { formatBDT, sanitizeFilenamePreservingUnicode } from "@/lib/dhaka-date";
+import { useLanguage } from "@/providers/language-provider";
 
 export function DefaultersTab({
   schoolId,
@@ -25,6 +26,7 @@ export function DefaultersTab({
   schoolId: number;
   generatedBy?: string | null;
 }) {
+  const { isBn, t } = useLanguage();
   const [classId, setClassId] = useState("");
   const [sectionId, setSectionId] = useState("");
   const [academicYear, setAcademicYear] = useState("");
@@ -60,17 +62,26 @@ export function DefaultersTab({
   )?.name;
 
   const handleCopyReminder = async (row: DefaulterListRow) => {
-    const schoolName = data?.school?.name ?? "প্রতিষ্ঠান";
+    const schoolName = data?.school?.name ?? t("প্রতিষ্ঠান", "the institution");
     const feesList = row.feeTitles.slice(0, 4).join(", ");
-    const extraCount =
+    const extraCountBn =
       row.feeTitles.length > 4 ? ` ও আরও ${row.feeTitles.length - 4}টি` : "";
-    const msg = `আসসালামু আলাইকুম ${row.guardianName ?? "অভিভাবক"}, ${schoolName}-এর শিক্ষার্থী ${row.studentName} (শ্রেণি: ${row.className}${row.rollNumber ? `, রোল: ${row.rollNumber}` : ""})-এর ${row.unpaidFeeCount}টি ফি (${feesList}${extraCount}) বাবদ মোট ${formatBDT(row.totalDue)} বকেয়া রয়েছে${row.overdueFeeCount > 0 ? ` (যার মধ্যে ${formatBDT(row.overdueDue)} মেয়াদোত্তীর্ণ)` : ""}। অনুগ্রহ করে দ্রুত বকেয়া পরিশোধ করার অনুরোধ রইল। জাযাকাল্লাহু খাইরান।`;
+    const extraCountEn =
+      row.feeTitles.length > 4 ? ` and ${row.feeTitles.length - 4} more` : "";
+    const msg = isBn
+      ? `আসসালামু আলাইকুম ${row.guardianName ?? "অভিভাবক"}, ${schoolName}-এর শিক্ষার্থী ${row.studentName} (শ্রেণি: ${row.className}${row.rollNumber ? `, রোল: ${row.rollNumber}` : ""})-এর ${row.unpaidFeeCount}টি ফি (${feesList}${extraCountBn}) বাবদ মোট ${formatBDT(row.totalDue)} বকেয়া রয়েছে${row.overdueFeeCount > 0 ? ` (যার মধ্যে ${formatBDT(row.overdueDue)} মেয়াদোত্তীর্ণ)` : ""}। অনুগ্রহ করে দ্রুত বকেয়া পরিশোধ করার অনুরোধ রইল। জাযাকাল্লাহু খাইরান।`
+      : `Assalamu Alaikum ${row.guardianName ?? "Guardian"}, student ${row.studentName} (${row.className}${row.rollNumber ? `, Roll: ${row.rollNumber}` : ""}) at ${schoolName} has ${row.unpaidFeeCount} unpaid fee(s) (${feesList}${extraCountEn}) totaling ${formatBDT(row.totalDue)}${row.overdueFeeCount > 0 ? ` (${formatBDT(row.overdueDue)} overdue)` : ""}. Kindly clear the dues at your earliest convenience. Jazakallahu Khairan.`;
 
     try {
       await navigator.clipboard.writeText(msg);
-      toast.success(`${row.studentName}-এর রিমাইন্ডার মেসেজ কপি হয়েছে`);
+      toast.success(
+        t(
+          `${row.studentName}-এর রিমাইন্ডার মেসেজ কপি হয়েছে`,
+          `Reminder message copied for ${row.studentName}`,
+        ),
+      );
     } catch {
-      toast.error("মেসেজ কপি করা যায়নি");
+      toast.error(t("মেসেজ কপি করা যায়নি", "Failed to copy reminder message"));
     }
   };
 
@@ -83,7 +94,10 @@ export function DefaultersTab({
           <Input
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="ছাত্রের নাম, রোল, আইডি বা অভিভাবকের ফোন..."
+            placeholder={t(
+              "ছাত্রের নাম, রোল, আইডি বা অভিভাবকের ফোন...",
+              "Search student name, roll, ID or guardian phone...",
+            )}
             className="h-9 pl-8 text-sm"
           />
         </div>
@@ -95,7 +109,7 @@ export function DefaultersTab({
           }}
           className="h-9 rounded-md border bg-background px-2.5 text-sm"
         >
-          <option value="">সব শ্রেণি (All Classes)</option>
+          <option value="">{t("সব শ্রেণি", "All Classes")}</option>
           {classes.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
@@ -108,7 +122,7 @@ export function DefaultersTab({
           disabled={!classId}
           className="h-9 rounded-md border bg-background px-2.5 text-sm disabled:opacity-50"
         >
-          <option value="">সব শাখা</option>
+          <option value="">{t("সব শাখা", "All Sections")}</option>
           {sections.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name}
@@ -120,7 +134,7 @@ export function DefaultersTab({
           onChange={(e) => setFeeType(e.target.value as "ALL" | FeeType)}
           className="h-9 rounded-md border bg-background px-2.5 text-sm"
         >
-          <option value="ALL">সব ফি ধরন</option>
+          <option value="ALL">{t("সব ফি ধরন", "All Fee Types")}</option>
           {ALL_FEE_TYPES.map((ft) => (
             <option key={ft.value} value={ft.value}>
               {ft.label}
@@ -136,26 +150,28 @@ export function DefaultersTab({
           }
           className="h-9 rounded-md border bg-background px-2.5 text-sm"
         >
-          <option value="ALL_DUE">সব বকেয়া (All Due)</option>
-          <option value="OVERDUE">শুধু মেয়াদোত্তীর্ণ (Overdue)</option>
-          <option value="PARTIAL">আংশিক পরিশোধিত (Partial)</option>
-          <option value="PENDING">বকেয়া (Pending)</option>
+          <option value="ALL_DUE">{t("সব বকেয়া", "All Due")}</option>
+          <option value="OVERDUE">{t("শুধু মেয়াদোত্তীর্ণ", "Overdue Only")}</option>
+          <option value="PARTIAL">{t("আংশিক পরিশোধিত", "Partial Paid")}</option>
+          <option value="PENDING">{t("বকেয়া (Pending)", "Pending")}</option>
         </select>
         <Input
           value={academicYear}
           onChange={(e) => setAcademicYear(e.target.value)}
-          placeholder="শিক্ষাবর্ষ (যেমন: 2026)"
+          placeholder={t("শিক্ষাবর্ষ (যেমন: 2026)", "Academic year (e.g. 2026)")}
           className="h-9 text-sm"
         />
       </div>
 
       {query.isLoading ? (
-        <LoadingState message="বকেয়া তালিকা লোড হচ্ছে..." />
+        <LoadingState
+          message={t("বকেয়া তালিকা লোড হচ্ছে...", "Loading defaulter list...")}
+        />
       ) : query.isError || !data ? (
         <ErrorState
           message={getApiErrorMessage(
             query.error,
-            "Failed to load defaulter list",
+            t("বকেয়া তালিকা লোড করা যায়নি", "Failed to load defaulter list"),
           )}
           onRetry={() => query.refetch()}
         />
@@ -165,31 +181,35 @@ export function DefaultersTab({
           <div className="no-print grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-xl border bg-card p-4">
               <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
-                <span>মোট বকেয়া শিক্ষার্থী</span>
+                <span>{t("মোট বকেয়া শিক্ষার্থী", "Total Defaulters")}</span>
                 <UserX className="h-4 w-4 text-amber-600" />
               </div>
               <p className="mt-1.5 text-2xl font-bold">
                 {data.summary.totalDefaulters}
               </p>
               <p className="mt-0.5 text-[11px] text-muted-foreground">
-                মোট {data.summary.totalUnpaidInvoices}টি অপরিশোধিত ইনভয়েস
+                {t(
+                  `মোট ${data.summary.totalUnpaidInvoices}টি অপরিশোধিত ইনভয়েস`,
+                  `${data.summary.totalUnpaidInvoices} unpaid invoices total`,
+                )}
               </p>
             </div>
             <div className="rounded-xl border border-red-200 bg-red-50/50 p-4">
               <div className="flex items-center justify-between text-xs font-medium text-red-800">
-                <span>মেয়াদোত্তীর্ণ শিক্ষার্থী (Overdue)</span>
+                <span>{t("মেয়াদোত্তীর্ণ শিক্ষার্থী", "Overdue Students")}</span>
                 <AlertTriangle className="h-4 w-4 text-red-600" />
               </div>
               <p className="mt-1.5 text-2xl font-bold text-red-700">
                 {data.summary.overdueStudentsCount}
               </p>
               <p className="mt-0.5 text-[11px] text-red-700">
-                মেয়াদোত্তীর্ণ বকেয়া: {formatBDT(data.summary.totalOverdueAmount)}
+                {t("মেয়াদোত্তীর্ণ বকেয়া", "Overdue amount")}:{" "}
+                {formatBDT(data.summary.totalOverdueAmount)}
               </p>
             </div>
             <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-4">
               <p className="text-xs font-medium text-amber-900">
-                মোট বকেয়া টাকা (Total Due)
+                {t("মোট বকেয়া টাকা", "Total Due Amount")}
               </p>
               <p className="mt-1.5 text-2xl font-bold text-amber-800">
                 {formatBDT(data.summary.totalDueAmount)}
@@ -197,7 +217,7 @@ export function DefaultersTab({
             </div>
             <div className="rounded-xl border bg-card p-4">
               <p className="text-xs font-medium text-muted-foreground">
-                অপরিশোধিত ইনভয়েস সংখ্যা
+                {t("অপরিশোধিত ইনভয়েস সংখ্যা", "Unpaid Invoices")}
               </p>
               <p className="mt-1.5 text-2xl font-bold">
                 {data.summary.totalUnpaidInvoices}
@@ -207,15 +227,22 @@ export function DefaultersTab({
 
           <PrintableReportSheet
             school={data.school}
-            title="শিক্ষার্থীভিত্তিক বকেয়া তালিকা (Student-Wise Defaulter List)"
-            subtitle="অপরিশোধিত ও মেয়াদোত্তীর্ণ ফির সমন্বিত বকেয়া প্রতিবেদন"
+            title={t("শিক্ষার্থীভিত্তিক বকেয়া তালিকা", "Student-Wise Defaulter List")}
+            subtitle={t(
+              "অপরিশোধিত ও মেয়াদোত্তীর্ণ ফির সমন্বিত বকেয়া প্রতিবেদন",
+              "Consolidated report of unpaid and overdue student fee balances",
+            )}
             defaultOrientation="landscape"
             filterSummary={[
-              selectedClassName ? `শ্রেণি: ${selectedClassName}` : "শ্রেণি: সকল",
-              ...(selectedSectionName ? [`শাখা: ${selectedSectionName}`] : []),
-              `স্ট্যাটাস: ${status}`,
-              `মোট বকেয়া ছাত্র: ${data.summary.totalDefaulters}`,
-              `মোট বকেয়া: ${formatBDT(data.summary.totalDueAmount)}`,
+              selectedClassName
+                ? `${t("শ্রেণি", "Class")}: ${selectedClassName}`
+                : `${t("শ্রেণি", "Class")}: ${t("সকল", "All")}`,
+              ...(selectedSectionName
+                ? [`${t("শাখা", "Section")}: ${selectedSectionName}`]
+                : []),
+              `${t("স্ট্যাটাস", "Status")}: ${status}`,
+              `${t("বকেয়া ছাত্র", "Defaulters")}: ${data.summary.totalDefaulters}`,
+              `${t("মোট বকেয়া", "Total Due")}: ${formatBDT(data.summary.totalDueAmount)}`,
             ]}
             generatedBy={generatedBy}
             csvExport={{
@@ -274,26 +301,35 @@ export function DefaultersTab({
             footerTotals={
               <div className="grid gap-3 text-xs sm:grid-cols-4">
                 <div>
-                  <span className="text-muted-foreground">বকেয়া শিক্ষার্থী</span>
+                  <span className="text-muted-foreground">
+                    {t("বকেয়া শিক্ষার্থী", "Defaulter Students")}
+                  </span>
                   <p className="text-sm font-bold">
                     {data.summary.totalDefaulters}
                   </p>
                 </div>
                 <div>
-                  <span className="text-muted-foreground">মেয়াদোত্তীর্ণ</span>
+                  <span className="text-muted-foreground">
+                    {t("মেয়াদোত্তীর্ণ", "Overdue")}
+                  </span>
                   <p className="text-sm font-bold text-red-700">
-                    {data.summary.overdueStudentsCount} জন (
+                    {data.summary.overdueStudentsCount} {t("জন", "students")} (
                     {formatBDT(data.summary.totalOverdueAmount)})
                   </p>
                 </div>
                 <div>
-                  <span className="text-muted-foreground">অপরিশোধিত ফি</span>
+                  <span className="text-muted-foreground">
+                    {t("অপরিশোধিত ফি", "Unpaid Invoices")}
+                  </span>
                   <p className="text-sm font-bold">
-                    {data.summary.totalUnpaidInvoices}টি
+                    {data.summary.totalUnpaidInvoices}
+                    {t("টি", "")}
                   </p>
                 </div>
                 <div>
-                  <span className="text-muted-foreground">মোট বকেয়া (BDT)</span>
+                  <span className="text-muted-foreground">
+                    {t("মোট বকেয়া (BDT)", "Total Due (BDT)")}
+                  </span>
                   <p className="text-base font-bold text-amber-700">
                     {formatBDT(data.summary.totalDueAmount)}
                   </p>
@@ -306,14 +342,26 @@ export function DefaultersTab({
                 <thead className="border-b bg-muted/40 uppercase text-muted-foreground">
                   <tr>
                     <th className="px-3 py-2">#</th>
-                    <th className="px-3 py-2">রোল</th>
-                    <th className="px-3 py-2">শিক্ষার্থী</th>
-                    <th className="px-3 py-2">শ্রেণি / শাখা</th>
-                    <th className="px-3 py-2">অভিভাবক ও ফোন</th>
-                    <th className="px-3 py-2 text-center">বকেয়া ফি</th>
-                    <th className="px-3 py-2 text-right">মোট বকেয়া (৳)</th>
-                    <th className="px-3 py-2">সর্বশেষ পরিশোধ</th>
-                    <th className="no-print px-3 py-2 text-right">রিমাইন্ডার</th>
+                    <th className="px-3 py-2">{t("রোল", "Roll")}</th>
+                    <th className="px-3 py-2">{t("শিক্ষার্থী", "Student")}</th>
+                    <th className="px-3 py-2">
+                      {t("শ্রেণি / শাখা", "Class / Section")}
+                    </th>
+                    <th className="px-3 py-2">
+                      {t("অভিভাবক ও ফোন", "Guardian & Phone")}
+                    </th>
+                    <th className="px-3 py-2 text-center">
+                      {t("বকেয়া ফি", "Unpaid Fees")}
+                    </th>
+                    <th className="px-3 py-2 text-right">
+                      {t("মোট বকেয়া (৳)", "Total Due (৳)")}
+                    </th>
+                    <th className="px-3 py-2">
+                      {t("সর্বশেষ পরিশোধ", "Last Payment")}
+                    </th>
+                    <th className="no-print px-3 py-2 text-right">
+                      {t("রিমাইন্ডার", "Reminder")}
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
@@ -323,7 +371,10 @@ export function DefaultersTab({
                         colSpan={9}
                         className="px-3 py-8 text-center text-muted-foreground"
                       >
-                        এই ফিল্টারে কোনো বকেয়া শিক্ষার্থী পাওয়া যায়নি।
+                        {t(
+                          "এই ফিল্টারে কোনো বকেয়া শিক্ষার্থী পাওয়া যায়নি।",
+                          "No defaulter students found for these filters.",
+                        )}
                       </td>
                     </tr>
                   ) : (
@@ -355,11 +406,12 @@ export function DefaultersTab({
                         </td>
                         <td className="px-3 py-2 text-center">
                           <span className="font-semibold">
-                            {row.unpaidFeeCount}টি
+                            {row.unpaidFeeCount}
+                            {t("টি", "")}
                           </span>
                           {row.overdueFeeCount > 0 && (
                             <span className="ml-1 inline-flex rounded-full border border-red-200 bg-red-50 px-1.5 py-0.5 text-[10px] font-semibold text-red-700">
-                              {row.overdueFeeCount} Overdue
+                              {row.overdueFeeCount} {t("বকেয়া", "Overdue")}
                             </span>
                           )}
                           <div className="mt-0.5 max-w-[180px] truncate text-[10px] text-muted-foreground">
@@ -370,12 +422,13 @@ export function DefaultersTab({
                           {formatBDT(row.totalDue)}
                           {row.overdueDue > 0 && (
                             <div className="text-[10px] font-medium text-red-600">
-                              Overdue: {formatBDT(row.overdueDue)}
+                              {t("মেয়াদোত্তীর্ণ", "Overdue")}:{" "}
+                              {formatBDT(row.overdueDue)}
                             </div>
                           )}
                         </td>
                         <td className="whitespace-nowrap px-3 py-2 font-mono text-[11px] text-muted-foreground">
-                          {row.lastPaymentDate ?? "কখনো হয়নি"}
+                          {row.lastPaymentDate ?? t("কখনো হয়নি", "Never")}
                         </td>
                         <td className="no-print whitespace-nowrap px-3 py-2 text-right">
                           <Button
@@ -384,10 +437,13 @@ export function DefaultersTab({
                             variant="outline"
                             onClick={() => void handleCopyReminder(row)}
                             className="h-7 gap-1 px-2 text-[11px]"
-                            title="বাংলা রিমাইন্ডার মেসেজ কপি করুন"
+                            title={t(
+                              "অভিভাবকের জন্য রিমাইন্ডার মেসেজ কপি করুন",
+                              "Copy guardian reminder message",
+                            )}
                           >
                             <Copy className="h-3 w-3" />
-                            রিমাইন্ডার কপি
+                            {t("রিমাইন্ডার কপি", "Copy Reminder")}
                           </Button>
                         </td>
                       </tr>

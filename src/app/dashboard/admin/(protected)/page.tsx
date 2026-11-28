@@ -14,8 +14,10 @@ import { DashboardCard } from "@/components/layout/dashboard-card";
 import { DashboardFinanceSection } from "@/components/layout/dashboard-finance-section";
 import { useDashboard } from "@/features/dashboard/hooks";
 import type { SchoolDashboard } from "@/features/dashboard/types";
+import { useLanguage } from "@/providers/language-provider";
 
 export default function AdminDashboardPage() {
+  const { t } = useLanguage();
   const { data, isLoading, isError, refetch } = useDashboard();
 
   /*
@@ -26,7 +28,7 @@ export default function AdminDashboardPage() {
       <div className="flex min-h-[60vh] items-center justify-center">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Loader2 className="h-5 w-5 animate-spin" />
-          Loading dashboard...
+          {t("ড্যাশবোর্ড লোড হচ্ছে...", "Loading dashboard...")}
         </div>
       </div>
     );
@@ -44,11 +46,14 @@ export default function AdminDashboardPage() {
           </div>
 
           <h1 className="mt-5 text-xl font-semibold">
-            Unable to load dashboard
+            {t("ড্যাশবোর্ড লোড করা যায়নি", "Unable to load dashboard")}
           </h1>
 
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Something went wrong while loading your dashboard statistics.
+            {t(
+              "ড্যাশবোর্ডের তথ্য লোড করতে সমস্যা হয়েছে।",
+              "Something went wrong while loading your dashboard statistics.",
+            )}
           </p>
 
           <button
@@ -57,7 +62,7 @@ export default function AdminDashboardPage() {
             className="mt-6 inline-flex h-10 items-center gap-2 rounded-lg border px-4 text-sm font-medium transition hover:bg-muted"
           >
             <RefreshCw className="h-4 w-4" />
-            Try again
+            {t("আবার চেষ্টা করুন", "Try again")}
           </button>
         </div>
       </div>
@@ -71,10 +76,15 @@ export default function AdminDashboardPage() {
     return (
       <div className="flex min-h-[60vh] items-center justify-center px-4">
         <div className="text-center">
-          <h1 className="text-xl font-semibold">Dashboard unavailable</h1>
+          <h1 className="text-xl font-semibold">
+            {t("ড্যাশবোর্ড পাওয়া যায়নি", "Dashboard unavailable")}
+          </h1>
 
           <p className="mt-2 text-sm text-muted-foreground">
-            Admin dashboard data is not available.
+            {t(
+              "অ্যাডমিন ড্যাশবোর্ডের তথ্য পাওয়া যায়নি।",
+              "Admin dashboard data is not available.",
+            )}
           </p>
         </div>
       </div>
@@ -90,39 +100,39 @@ export default function AdminDashboardPage() {
    */
   const dashboardStats = [
     {
-      title: "Total Students",
+      title: t("মোট শিক্ষার্থী", "Total Students"),
       value: stats.totalStudents,
-      description: "Students in your school",
+      description: t("প্রতিষ্ঠানের শিক্ষার্থী", "Students in your school"),
       icon: GraduationCap,
     },
     {
-      title: "Total Teachers",
+      title: t("মোট শিক্ষক", "Total Teachers"),
       value: stats.totalTeachers,
-      description: "Teachers in your school",
+      description: t("প্রতিষ্ঠানের শিক্ষকবৃন্দ", "Teachers in your school"),
       icon: Users,
     },
     {
-      title: "Total Managers",
+      title: t("মোট ম্যানেজার", "Total Managers"),
       value: stats.totalManagers,
-      description: "Managers in your school",
+      description: t("প্রতিষ্ঠানের ম্যানেজার", "Managers in your school"),
       icon: Users,
     },
     {
-      title: "Total Classes",
+      title: t("মোট শ্রেণি", "Total Classes"),
       value: stats.totalClasses,
-      description: "Classes created",
+      description: t("তৈরিকৃত শ্রেণি", "Classes created"),
       icon: School,
     },
     {
-      title: "Total Sections",
+      title: t("মোট শাখা", "Total Sections"),
       value: stats.totalSections,
-      description: "Sections created",
+      description: t("তৈরিকৃত শাখা", "Sections created"),
       icon: Layers3,
     },
     {
-      title: "Total Subjects",
+      title: t("মোট বিষয়", "Total Subjects"),
       value: stats.totalSubjects,
-      description: "Subjects available",
+      description: t("উপলব্ধ বিষয়সমূহ", "Subjects available"),
       icon: BookOpen,
     },
   ];
@@ -131,10 +141,15 @@ export default function AdminDashboardPage() {
     <div className="space-y-6">
       {/* Page Header */}
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Admin Dashboard</h1>
+        <h1 className="text-2xl font-bold tracking-tight">
+          {t("অ্যাডমিন ড্যাশবোর্ড", "Admin Dashboard")}
+        </h1>
 
         <p className="mt-1 text-sm text-muted-foreground">
-          Overview of your school management system.
+          {t(
+            "আপনার প্রতিষ্ঠানের সার্বিক ব্যবস্থাপনা ও আর্থিক সারসংক্ষেপ।",
+            "Overview of your school management system.",
+          )}
         </p>
       </div>
 
@@ -162,22 +177,39 @@ export default function AdminDashboardPage() {
           </div>
 
           <div>
-            <h2 className="font-semibold">School Overview</h2>
+            <h2 className="font-semibold">
+              {t("প্রতিষ্ঠানের সারসংক্ষেপ", "School Overview")}
+            </h2>
 
             <p className="text-sm text-muted-foreground">
-              Your school statistics are updated from the system.
+              {t(
+                "সিস্টেম থেকে স্বয়ংক্রিয়ভাবে হালনাগাদকৃত পরিসংখ্যান।",
+                "Your school statistics are updated from the system.",
+              )}
             </p>
           </div>
         </div>
 
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <OverviewItem label="Students" value={stats.totalStudents} />
+          <OverviewItem
+            label={t("শিক্ষার্থী", "Students")}
+            value={stats.totalStudents}
+          />
 
-          <OverviewItem label="Teachers" value={stats.totalTeachers} />
+          <OverviewItem
+            label={t("শিক্ষক", "Teachers")}
+            value={stats.totalTeachers}
+          />
 
-          <OverviewItem label="Classes" value={stats.totalClasses} />
+          <OverviewItem
+            label={t("শ্রেণি", "Classes")}
+            value={stats.totalClasses}
+          />
 
-          <OverviewItem label="Subjects" value={stats.totalSubjects} />
+          <OverviewItem
+            label={t("বিষয়", "Subjects")}
+            value={stats.totalSubjects}
+          />
         </div>
       </div>
     </div>

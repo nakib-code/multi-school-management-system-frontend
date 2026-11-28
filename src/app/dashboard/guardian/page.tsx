@@ -20,9 +20,11 @@ import { useStudentFees } from "@/features/fees/hooks";
 import { useResults } from "@/features/results/hooks";
 import { getSchoolCurrentMonthStr } from "@/lib/attendance-date";
 import { useAuth } from "@/providers/auth-provider";
+import { useLanguage } from "@/providers/language-provider";
 
 export default function GuardianDashboardPage() {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const schoolId = user?.schoolId ?? 0;
   const currentMonth = getSchoolCurrentMonthStr();
 
@@ -49,29 +51,31 @@ export default function GuardianDashboardPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">
-          Welcome, {user?.name ?? "Guardian"}
+          {t("স্বাগতম", "Welcome")}, {user?.name ?? t("অভিভাবক", "Guardian")}
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Monitor your child&apos;s attendance, daily diary, examination
-          results, fee payments, and Hefz progress.
+          {t(
+            "আপনার সন্তানের হাজিরা, দৈনিক ডায়েরি, পরীক্ষার ফলাফল, ফি পরিশোধ ও হিফজ অগ্রগতি পর্যবেক্ষণ করুন।",
+            "Monitor your child's attendance, daily diary, examination results, fee payments, and Hefz progress.",
+          )}
         </p>
       </div>
 
       {/* KPI Summary */}
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4">
         <DashboardCard
-          title="This Month Attendance"
+          title={t("চলতি মাসের হাজিরা", "This Month Attendance")}
           value={attendanceDisplay}
           icon={CalendarCheck}
         />
         <DashboardCard
-          title="Exam Results"
+          title={t("পরীক্ষার ফলাফল", "Exam Results")}
           value={resultsQuery.data?.length ?? 0}
           icon={Award}
         />
         <div className="col-span-2 sm:col-span-1">
           <DashboardCard
-            title="Fee Invoices"
+            title={t("ফি ইনভয়েস", "Fee Invoices")}
             value={feesQuery.data?.length ?? 0}
             icon={CreditCard}
           />
@@ -82,7 +86,7 @@ export default function GuardianDashboardPage() {
       {linkedStudents.length > 0 && (
         <div className="space-y-2.5">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-            My Children ({linkedStudents.length})
+            {t("আমার সন্তান", "My Children")} ({linkedStudents.length})
           </h2>
           <div className="grid gap-2.5 sm:grid-cols-2">
             {linkedStudents.map((child) => (
@@ -115,14 +119,14 @@ export default function GuardianDashboardPage() {
                     className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-[11px] border bg-background px-3 text-xs font-medium transition hover:bg-muted sm:flex-none"
                   >
                     <UserRound className="h-3.5 w-3.5" />
-                    Profile
+                    {t("প্রোফাইল", "Profile")}
                   </Link>
                   <Link
                     href="/dashboard/guardian/attendance"
                     className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-[11px] bg-primary px-3 text-xs font-medium text-primary-foreground transition hover:opacity-90 sm:flex-none"
                   >
                     <CalendarCheck className="h-3.5 w-3.5" />
-                    Attendance
+                    {t("হাজিরা", "Attendance")}
                   </Link>
                 </div>
               </div>
@@ -135,32 +139,32 @@ export default function GuardianDashboardPage() {
       <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
         {[
           {
-            label: "Daily Class Diary",
+            label: t("দৈনিক ক্লাস ডায়েরি", "Daily Class Diary"),
             href: "/dashboard/guardian/diary",
             icon: BookOpen,
           },
           {
-            label: "Attendance Sheet & Leave",
+            label: t("হাজিরা ও ছুটির আবেদন", "Attendance Sheet & Leave"),
             href: "/dashboard/guardian/attendance",
             icon: CalendarCheck,
           },
           {
-            label: "Examinations",
+            label: t("পরীক্ষাসমূহ", "Examinations"),
             href: "/dashboard/guardian/exams",
             icon: FileText,
           },
           {
-            label: "Results & GPA",
+            label: t("ফলাফল ও জিপিএ", "Results & GPA"),
             href: "/dashboard/guardian/results",
             icon: Award,
           },
           {
-            label: "Fees & Payments",
+            label: t("ফি ও পেমেন্ট", "Fees & Payments"),
             href: "/dashboard/guardian/fees",
             icon: CreditCard,
           },
           {
-            label: "Hefz & Najera Progress",
+            label: t("হিফজ ও নাজেরা অগ্রগতি", "Hefz & Najera Progress"),
             href: "/dashboard/guardian/hefz",
             icon: BookOpenCheck,
           },

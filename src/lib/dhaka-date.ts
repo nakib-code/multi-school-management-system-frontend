@@ -42,22 +42,28 @@ export const shiftBillingMonth = (
   return `${y}-${m}`;
 };
 
-export const formatMonthLong = (billingMonth: string): string => {
+export const formatMonthLong = (
+  billingMonth: string,
+  lang: "bn" | "en" = "en",
+): string => {
   const [yStr = "2026", mStr = "01"] = billingMonth.split("-");
   const date = new Date(Date.UTC(Number(yStr), Number(mStr) - 1, 15));
   if (Number.isNaN(date.getTime())) return billingMonth;
-  return date.toLocaleDateString("en-US", {
+  return date.toLocaleDateString(lang === "bn" ? "bn-BD" : "en-US", {
     month: "long",
     year: "numeric",
     timeZone: "UTC",
   });
 };
 
-export const formatMonthShort = (billingMonth: string): string => {
+export const formatMonthShort = (
+  billingMonth: string,
+  lang: "bn" | "en" = "en",
+): string => {
   const [yStr = "2026", mStr = "01"] = billingMonth.split("-");
   const date = new Date(Date.UTC(Number(yStr), Number(mStr) - 1, 15));
   if (Number.isNaN(date.getTime())) return billingMonth;
-  return date.toLocaleDateString("en-US", {
+  return date.toLocaleDateString(lang === "bn" ? "bn-BD" : "en-US", {
     month: "short",
     year: "2-digit",
     timeZone: "UTC",
