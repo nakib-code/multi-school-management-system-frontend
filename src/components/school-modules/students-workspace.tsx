@@ -170,7 +170,7 @@ export function StudentsWorkspace() {
         ...(admitForm.rollNumber
           ? { rollNumber: Number(admitForm.rollNumber) }
           : {}),
-        ...(admitForm.concessionType
+        ...(isAdmin && admitForm.concessionType
           ? {
               concessionType: admitForm.concessionType,
               concessionMode: admitForm.concessionMode,
@@ -956,114 +956,125 @@ export function StudentsWorkspace() {
             </div>
           </div>
 
-          <div className="rounded-lg border border-emerald-200/80 bg-emerald-50/40 p-3">
-            <p className="mb-2 text-xs font-semibold text-emerald-900">
-              {t(
-                "বৃত্তি / এতিম / লিল্লাহ ছাড় (ঐচ্ছিক)",
-                "Optional Fee Concession (Orphan / Lillah / Scholarship)",
-              )}
-            </p>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div className="space-y-1">
-                <Label className="text-xs">
-                  {t("ছাড়ের ধরন", "Concession Type")}
-                </Label>
-                <select
-                  value={admitForm.concessionType}
-                  onChange={(e) => {
-                    const val = e.target.value as "" | StudentConcessionType;
-                    setAdmitForm((prev) => ({
-                      ...prev,
-                      concessionType: val,
-                      concessionValue:
-                        val && !prev.concessionValue
-                          ? val === "ORPHAN" || val === "LILLAH"
-                            ? "100"
-                            : "25"
-                          : prev.concessionValue,
-                    }));
-                  }}
-                  className="h-9 w-full rounded-md border bg-background px-3 text-sm"
-                >
-                  <option value="">{t("কোনো ছাড় নেই", "None")}</option>
-                  <option value="ORPHAN">{t("এতিম", "Orphan")}</option>
-                  <option value="LILLAH">{t("লিল্লাহ", "Lillah")}</option>
-                  <option value="SIBLING">{t("ভাই-বোন", "Sibling")}</option>
-                  <option value="SCHOLARSHIP">
-                    {t("বৃত্তি", "Scholarship")}
-                  </option>
-                  <option value="CUSTOM">{t("বিশেষ ছাড়", "Custom")}</option>
-                </select>
+          {isAdmin ? (
+            <div className="rounded-lg border border-emerald-200/80 bg-emerald-50/40 p-3">
+              <p className="mb-2 text-xs font-semibold text-emerald-900">
+                {t(
+                  "বৃত্তি / এতিম / লিল্লাহ ছাড় (ঐচ্ছিক)",
+                  "Optional Fee Concession (Orphan / Lillah / Scholarship)",
+                )}
+              </p>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="space-y-1">
+                  <Label className="text-xs">
+                    {t("ছাড়ের ধরন", "Concession Type")}
+                  </Label>
+                  <select
+                    value={admitForm.concessionType}
+                    onChange={(e) => {
+                      const val = e.target.value as "" | StudentConcessionType;
+                      setAdmitForm((prev) => ({
+                        ...prev,
+                        concessionType: val,
+                        concessionValue:
+                          val && !prev.concessionValue
+                            ? val === "ORPHAN" || val === "LILLAH"
+                              ? "100"
+                              : "25"
+                            : prev.concessionValue,
+                      }));
+                    }}
+                    className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+                  >
+                    <option value="">{t("কোনো ছাড় নেই", "None")}</option>
+                    <option value="ORPHAN">{t("এতিম", "Orphan")}</option>
+                    <option value="LILLAH">{t("লিল্লাহ", "Lillah")}</option>
+                    <option value="SIBLING">{t("ভাই-বোন", "Sibling")}</option>
+                    <option value="SCHOLARSHIP">
+                      {t("বৃত্তি", "Scholarship")}
+                    </option>
+                    <option value="CUSTOM">{t("বিশেষ ছাড়", "Custom")}</option>
+                  </select>
+                </div>
+                {admitForm.concessionType && (
+                  <>
+                    <div className="space-y-1">
+                      <Label className="text-xs">{t("পদ্ধতি", "Mode")}</Label>
+                      <select
+                        value={admitForm.concessionMode}
+                        onChange={(e) =>
+                          setAdmitForm({
+                            ...admitForm,
+                            concessionMode: e.target.value as DiscountMode,
+                          })
+                        }
+                        className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+                      >
+                        <option value="PERCENTAGE">
+                          {t("শতাংশ (%)", "Percentage (%)")}
+                        </option>
+                        <option value="FIXED">
+                          {t("নির্দিষ্ট টাকা (৳)", "Fixed (৳)")}
+                        </option>
+                      </select>
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">
+                        {admitForm.concessionMode === "FIXED"
+                          ? t("পরিমাণ (৳)", "Amount (৳)")
+                          : t("শতকরা (%)", "Percent (%)")}
+                      </Label>
+                      <Input
+                        type="number"
+                        min={0}
+                        max={
+                          admitForm.concessionMode === "FIXED" ? 999999 : 100
+                        }
+                        step="0.01"
+                        value={admitForm.concessionValue}
+                        onChange={(e) =>
+                          setAdmitForm({
+                            ...admitForm,
+                            concessionValue: e.target.value,
+                          })
+                        }
+                        placeholder={
+                          admitForm.concessionMode === "FIXED" ? "500" : "100"
+                        }
+                      />
+                    </div>
+                  </>
+                )}
               </div>
               {admitForm.concessionType && (
-                <>
-                  <div className="space-y-1">
-                    <Label className="text-xs">{t("পদ্ধতি", "Mode")}</Label>
-                    <select
-                      value={admitForm.concessionMode}
-                      onChange={(e) =>
-                        setAdmitForm({
-                          ...admitForm,
-                          concessionMode: e.target.value as DiscountMode,
-                        })
-                      }
-                      className="h-9 w-full rounded-md border bg-background px-3 text-sm"
-                    >
-                      <option value="PERCENTAGE">
-                        {t("শতাংশ (%)", "Percentage (%)")}
-                      </option>
-                      <option value="FIXED">
-                        {t("নির্দিষ্ট টাকা (৳)", "Fixed (৳)")}
-                      </option>
-                    </select>
-                  </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs">
-                      {admitForm.concessionMode === "FIXED"
-                        ? t("পরিমাণ (৳)", "Amount (৳)")
-                        : t("শতকরা (%)", "Percent (%)")}
-                    </Label>
-                    <Input
-                      type="number"
-                      min={0}
-                      max={admitForm.concessionMode === "FIXED" ? 999999 : 100}
-                      step="0.01"
-                      value={admitForm.concessionValue}
-                      onChange={(e) =>
-                        setAdmitForm({
-                          ...admitForm,
-                          concessionValue: e.target.value,
-                        })
-                      }
-                      placeholder={
-                        admitForm.concessionMode === "FIXED" ? "500" : "100"
-                      }
-                    />
-                  </div>
-                </>
+                <div className="mt-2 space-y-1">
+                  <Label className="text-xs">
+                    {t("ছাড়ের নোট (ঐচ্ছিক)", "Concession Note (Optional)")}
+                  </Label>
+                  <Input
+                    value={admitForm.concessionReason}
+                    onChange={(e) =>
+                      setAdmitForm({
+                        ...admitForm,
+                        concessionReason: e.target.value,
+                      })
+                    }
+                    placeholder={t(
+                      "যেমন: এতিম শিক্ষার্থী — সম্পূর্ণ ফ্রি",
+                      "e.g. Orphan student — full waiver",
+                    )}
+                  />
+                </div>
               )}
             </div>
-            {admitForm.concessionType && (
-              <div className="mt-2 space-y-1">
-                <Label className="text-xs">
-                  {t("ছাড়ের নোট (ঐচ্ছিক)", "Concession Note (Optional)")}
-                </Label>
-                <Input
-                  value={admitForm.concessionReason}
-                  onChange={(e) =>
-                    setAdmitForm({
-                      ...admitForm,
-                      concessionReason: e.target.value,
-                    })
-                  }
-                  placeholder={t(
-                    "যেমন: এতিম শিক্ষার্থী — সম্পূর্ণ ফ্রি",
-                    "e.g. Orphan student — full waiver",
-                  )}
-                />
-              </div>
-            )}
-          </div>
+          ) : (
+            <p className="rounded-lg border border-amber-200 bg-amber-50/80 px-3 py-2 text-xs text-amber-900">
+              {t(
+                "ফি ছাড় (এতিম / লিল্লাহ / বৃত্তি) শুধু অ্যাডমিন বা মুহতামিম ভর্তির পর শিক্ষার্থীর প্রোফাইল থেকে নির্ধারণ করতে পারবেন।",
+                "Fee concessions (Orphan / Lillah / Scholarship) can be configured by the Admin/Principal from the student profile after admission.",
+              )}
+            </p>
+          )}
 
           <div className="flex justify-end gap-2 pt-2">
             <Button

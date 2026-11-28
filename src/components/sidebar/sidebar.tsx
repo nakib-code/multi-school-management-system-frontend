@@ -7,6 +7,7 @@ import {
   BookOpenCheck,
   Building2,
   CalendarCheck,
+  ChevronDown,
   ClipboardList,
   CreditCard,
   FileCheck,
@@ -29,6 +30,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useState } from "react";
 import { toast } from "sonner";
 import { LanguageSwitcher } from "@/components/shared/language-switcher";
 import { useAuth } from "@/providers/auth-provider";
@@ -40,12 +42,15 @@ interface SidebarProps {
   onClose: () => void;
 }
 
+type NavGroupKey = "overview" | "academic" | "finance" | "admin";
+
 interface NavItem {
   label: string;
   labelBn: string;
   href: string;
   icon: typeof LayoutDashboard;
   exact?: boolean;
+  group?: NavGroupKey;
   featureKey?:
     | "hasGeneralSection"
     | "hasHefzSection"
@@ -53,6 +58,29 @@ interface NavItem {
     | "hasTeacherPayroll"
     | "smsEnabled";
 }
+
+const NAV_GROUP_LABELS: Record<NavGroupKey, [string, string]> = {
+  overview: ["সারসংক্ষেপ", "Overview"],
+  academic: ["একাডেমিক ও শিক্ষার্থী", "Academic & Students"],
+  finance: ["হিসাব ও অর্থ", "Finance & Accounting"],
+  admin: ["প্রশাসন", "Administration"],
+};
+
+const NAV_GROUP_ORDER: NavGroupKey[] = [
+  "overview",
+  "academic",
+  "finance",
+  "admin",
+];
+
+const ROLE_LABELS: Record<string, [string, string]> = {
+  SUPER_ADMIN: ["সুপার অ্যাডমিন", "Super Admin"],
+  ADMIN: ["অ্যাডমিন", "Admin"],
+  MANAGER: ["ম্যানেজার", "Manager"],
+  TEACHER: ["শিক্ষক", "Teacher"],
+  STUDENT: ["শিক্ষার্থী", "Student"],
+  GUARDIAN: ["অভিভাবক", "Guardian"],
+};
 
 const navigationByRole: Record<string, NavItem[]> = {
   SUPER_ADMIN: [
@@ -119,138 +147,161 @@ const navigationByRole: Record<string, NavItem[]> = {
       href: "/dashboard/admin",
       icon: LayoutDashboard,
       exact: true,
+      group: "overview",
     },
     {
       label: "Admissions",
       labelBn: "ভর্তি আবেদন",
       href: "/dashboard/admin/admissions",
       icon: UserPlus,
+      group: "academic",
     },
     {
       label: "Students",
       labelBn: "শিক্ষার্থী",
       href: "/dashboard/admin/students",
       icon: GraduationCap,
+      group: "academic",
     },
     {
       label: "Enrollments",
       labelBn: "এনরোলমেন্ট",
       href: "/dashboard/admin/enrollments",
       icon: FileCheck,
+      group: "academic",
     },
     {
       label: "Teachers",
       labelBn: "শিক্ষকবৃন্দ",
       href: "/dashboard/admin/teachers",
       icon: Users,
-    },
-    {
-      label: "Managers",
-      labelBn: "ম্যানেজার",
-      href: "/dashboard/admin/managers",
-      icon: ShieldCheck,
+      group: "academic",
     },
     {
       label: "Guardians",
       labelBn: "অভিভাবক",
       href: "/dashboard/admin/guardians",
       icon: HeartHandshake,
+      group: "academic",
     },
     {
       label: "Classes & Sections",
       labelBn: "শ্রেণি ও শাখা",
       href: "/dashboard/admin/classes",
       icon: BookOpen,
+      group: "academic",
     },
     {
       label: "Class Routine",
       labelBn: "ক্লাস রুটিন",
       href: "/dashboard/admin/routine",
       icon: CalendarCheck,
+      group: "academic",
     },
     {
       label: "Subjects",
       labelBn: "বিষয়সমূহ",
       href: "/dashboard/admin/subjects",
       icon: ClipboardList,
+      group: "academic",
     },
     {
       label: "Attendance",
       labelBn: "হাজিরা",
       href: "/dashboard/admin/attendance",
       icon: CalendarCheck,
+      group: "academic",
     },
     {
       label: "Daily Diary",
       labelBn: "দৈনিক ডায়েরি",
       href: "/dashboard/admin/diary",
       icon: BookOpen,
+      group: "academic",
     },
     {
       label: "Exams",
       labelBn: "পরীক্ষা",
       href: "/dashboard/admin/exams",
       icon: FileText,
+      group: "academic",
     },
     {
       label: "Results",
       labelBn: "ফলাফল",
       href: "/dashboard/admin/results",
       icon: Award,
-    },
-    {
-      label: "Fees & Payments",
-      labelBn: "ফি ও পেমেন্ট",
-      href: "/dashboard/admin/fees",
-      icon: CreditCard,
-    },
-    {
-      label: "Teacher Salaries",
-      labelBn: "শিক্ষক বেতন",
-      href: "/dashboard/admin/salaries",
-      icon: Wallet,
-    },
-    {
-      label: "Income Hub",
-      labelBn: "আয়ের হিসাব",
-      href: "/dashboard/admin/income",
-      icon: TrendingUp,
-    },
-    {
-      label: "Custom Expenses",
-      labelBn: "কাস্টম বিল / খরচ",
-      href: "/dashboard/admin/custom-expenses",
-      icon: Receipt,
+      group: "academic",
     },
     {
       label: "Hefz & Najera",
       labelBn: "হিফজ ও নাজেরা",
       href: "/dashboard/admin/hefz",
       icon: BookOpenCheck,
+      group: "academic",
     },
     {
-      label: "Audit Logs",
-      labelBn: "অডিট লগ",
-      href: "/dashboard/admin/audit-logs",
-      icon: ScrollText,
+      label: "Fees & Payments",
+      labelBn: "ফি ও পেমেন্ট",
+      href: "/dashboard/admin/fees",
+      icon: CreditCard,
+      group: "finance",
     },
     {
-      label: "Subscription",
-      labelBn: "সাবস্ক্রিপশন",
-      href: "/dashboard/admin/subscription/payment",
-      icon: Package,
+      label: "Teacher Salaries",
+      labelBn: "শিক্ষক বেতন",
+      href: "/dashboard/admin/salaries",
+      icon: Wallet,
+      group: "finance",
+    },
+    {
+      label: "Income Hub",
+      labelBn: "আয়ের হিসাব",
+      href: "/dashboard/admin/income",
+      icon: TrendingUp,
+      group: "finance",
+    },
+    {
+      label: "Custom Expenses",
+      labelBn: "কাস্টম বিল / খরচ",
+      href: "/dashboard/admin/custom-expenses",
+      icon: Receipt,
+      group: "finance",
     },
     {
       label: "Reports",
       labelBn: "রিপোর্ট",
       href: "/dashboard/admin/reports",
       icon: BarChart3,
+      group: "finance",
+    },
+    {
+      label: "Managers",
+      labelBn: "ম্যানেজার",
+      href: "/dashboard/admin/managers",
+      icon: ShieldCheck,
+      group: "admin",
+    },
+    {
+      label: "Audit Logs",
+      labelBn: "অডিট লগ",
+      href: "/dashboard/admin/audit-logs",
+      icon: ScrollText,
+      group: "admin",
+    },
+    {
+      label: "Subscription",
+      labelBn: "সাবস্ক্রিপশন",
+      href: "/dashboard/admin/subscription/payment",
+      icon: Package,
+      group: "admin",
     },
     {
       label: "Settings",
       labelBn: "সেটিংস",
       href: "/dashboard/admin/settings",
       icon: Settings,
+      group: "admin",
     },
   ],
   MANAGER: [
@@ -260,120 +311,140 @@ const navigationByRole: Record<string, NavItem[]> = {
       href: "/dashboard/manager",
       icon: LayoutDashboard,
       exact: true,
+      group: "overview",
     },
     {
       label: "Admissions",
       labelBn: "ভর্তি আবেদন",
       href: "/dashboard/manager/admissions",
       icon: UserPlus,
+      group: "academic",
     },
     {
       label: "Students",
       labelBn: "শিক্ষার্থী",
       href: "/dashboard/manager/students",
       icon: GraduationCap,
+      group: "academic",
     },
     {
       label: "Enrollments",
       labelBn: "এনরোলমেন্ট",
       href: "/dashboard/manager/enrollments",
       icon: FileCheck,
+      group: "academic",
     },
     {
       label: "Teachers",
       labelBn: "শিক্ষকবৃন্দ",
       href: "/dashboard/manager/teachers",
       icon: Users,
+      group: "academic",
     },
     {
       label: "Guardians",
       labelBn: "অভিভাবক",
       href: "/dashboard/manager/guardians",
       icon: HeartHandshake,
+      group: "academic",
     },
     {
       label: "Classes & Sections",
       labelBn: "শ্রেণি ও শাখা",
       href: "/dashboard/manager/classes",
       icon: BookOpen,
+      group: "academic",
     },
     {
       label: "Class Routine",
       labelBn: "ক্লাস রুটিন",
       href: "/dashboard/manager/routine",
       icon: CalendarCheck,
+      group: "academic",
     },
     {
       label: "Subjects",
       labelBn: "বিষয়সমূহ",
       href: "/dashboard/manager/subjects",
       icon: ClipboardList,
+      group: "academic",
     },
     {
       label: "Attendance",
       labelBn: "হাজিরা",
       href: "/dashboard/manager/attendance",
       icon: CalendarCheck,
+      group: "academic",
     },
     {
       label: "Daily Diary",
       labelBn: "দৈনিক ডায়েরি",
       href: "/dashboard/manager/diary",
       icon: BookOpen,
+      group: "academic",
     },
     {
       label: "Exams",
       labelBn: "পরীক্ষা",
       href: "/dashboard/manager/exams",
       icon: FileText,
+      group: "academic",
     },
     {
       label: "Results",
       labelBn: "ফলাফল",
       href: "/dashboard/manager/results",
       icon: Award,
-    },
-    {
-      label: "Fees & Payments",
-      labelBn: "ফি ও পেমেন্ট",
-      href: "/dashboard/manager/fees",
-      icon: CreditCard,
-    },
-    {
-      label: "Teacher Salaries",
-      labelBn: "শিক্ষক বেতন",
-      href: "/dashboard/manager/salaries",
-      icon: Wallet,
-    },
-    {
-      label: "Income Hub",
-      labelBn: "আয়ের হিসাব",
-      href: "/dashboard/manager/income",
-      icon: TrendingUp,
-    },
-    {
-      label: "Custom Expenses",
-      labelBn: "কাস্টম বিল / খরচ",
-      href: "/dashboard/manager/custom-expenses",
-      icon: Receipt,
+      group: "academic",
     },
     {
       label: "Hefz & Najera",
       labelBn: "হিফজ ও নাজেরা",
       href: "/dashboard/manager/hefz",
       icon: BookOpenCheck,
+      group: "academic",
+    },
+    {
+      label: "Fees & Payments",
+      labelBn: "ফি ও পেমেন্ট",
+      href: "/dashboard/manager/fees",
+      icon: CreditCard,
+      group: "finance",
+    },
+    {
+      label: "Teacher Salaries",
+      labelBn: "শিক্ষক বেতন",
+      href: "/dashboard/manager/salaries",
+      icon: Wallet,
+      group: "finance",
+    },
+    {
+      label: "Income Hub",
+      labelBn: "আয়ের হিসাব",
+      href: "/dashboard/manager/income",
+      icon: TrendingUp,
+      group: "finance",
+    },
+    {
+      label: "Custom Expenses",
+      labelBn: "কাস্টম বিল / খরচ",
+      href: "/dashboard/manager/custom-expenses",
+      icon: Receipt,
+      group: "finance",
     },
     {
       label: "Reports",
       labelBn: "রিপোর্ট",
       href: "/dashboard/manager/reports",
       icon: BarChart3,
+      group: "finance",
     },
     {
       label: "Settings",
       labelBn: "সেটিংস",
       href: "/dashboard/manager/settings",
       icon: Settings,
+      group: "admin",
     },
   ],
   TEACHER: [
@@ -563,6 +634,18 @@ export function Sidebar({ open, onClose }: SidebarProps) {
   const router = useRouter();
   const { user, logout } = useAuth();
   const { t } = useLanguage();
+  const [collapsedGroups, setCollapsedGroups] = useState<
+    Record<NavGroupKey, boolean>
+  >({
+    overview: false,
+    academic: false,
+    finance: false,
+    admin: false,
+  });
+
+  const toggleGroup = (key: NavGroupKey) => {
+    setCollapsedGroups((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
 
   const rawNavigation = user ? (navigationByRole[user.role] ?? []) : [];
   const navigation = rawNavigation.filter((item) => {
@@ -575,9 +658,16 @@ export function Sidebar({ open, onClose }: SidebarProps) {
       return false;
     return true;
   });
+  const hasGroupedNav = navigation.some((item) => Boolean(item.group));
   const dashboardPath = user
     ? (dashboardPathByRole[user.role] ?? "/dashboard")
     : "/dashboard";
+
+  const roleLabel = user
+    ? ROLE_LABELS[user.role]
+      ? t(ROLE_LABELS[user.role][0], ROLE_LABELS[user.role][1])
+      : user.role.replaceAll("_", " ")
+    : "";
 
   const handleLogout = async () => {
     try {
@@ -641,7 +731,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium">{user.name}</p>
                 <p className="truncate text-xs text-muted-foreground">
-                  {user.role.replaceAll("_", " ")}
+                  {roleLabel}
                 </p>
               </div>
             </div>
@@ -649,25 +739,75 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         </div>
 
         <nav className="flex-1 overflow-y-auto p-3">
-          <div className="space-y-1">
-            {navigation.map((item) => {
-              const isActive = item.exact
-                ? pathname === item.href
-                : pathname === item.href ||
-                  pathname.startsWith(`${item.href}/`);
+          {hasGroupedNav ? (
+            <div className="space-y-3">
+              {NAV_GROUP_ORDER.map((groupKey) => {
+                const groupItems = navigation.filter(
+                  (item) => item.group === groupKey,
+                );
+                if (groupItems.length === 0) return null;
+                const isCollapsed = collapsedGroups[groupKey];
+                const [labelBn, labelEn] = NAV_GROUP_LABELS[groupKey];
+                return (
+                  <div key={groupKey} className="space-y-1">
+                    <button
+                      type="button"
+                      onClick={() => toggleGroup(groupKey)}
+                      className="flex w-full items-center justify-between rounded-md px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+                    >
+                      <span>{t(labelBn, labelEn)}</span>
+                      <ChevronDown
+                        className={`h-3.5 w-3.5 transition-transform ${
+                          isCollapsed ? "-rotate-90" : ""
+                        }`}
+                      />
+                    </button>
+                    {!isCollapsed && (
+                      <div className="space-y-1">
+                        {groupItems.map((item) => {
+                          const isActive = item.exact
+                            ? pathname === item.href
+                            : pathname === item.href ||
+                              pathname.startsWith(`${item.href}/`);
 
-              return (
-                <SidebarItem
-                  key={item.href}
-                  href={item.href}
-                  label={t(item.labelBn, item.label)}
-                  icon={item.icon}
-                  active={isActive}
-                  onClick={onClose}
-                />
-              );
-            })}
-          </div>
+                          return (
+                            <SidebarItem
+                              key={item.href}
+                              href={item.href}
+                              label={t(item.labelBn, item.label)}
+                              icon={item.icon}
+                              active={isActive}
+                              onClick={onClose}
+                            />
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="space-y-1">
+              {navigation.map((item) => {
+                const isActive = item.exact
+                  ? pathname === item.href
+                  : pathname === item.href ||
+                    pathname.startsWith(`${item.href}/`);
+
+                return (
+                  <SidebarItem
+                    key={item.href}
+                    href={item.href}
+                    label={t(item.labelBn, item.label)}
+                    icon={item.icon}
+                    active={isActive}
+                    onClick={onClose}
+                  />
+                );
+              })}
+            </div>
+          )}
         </nav>
 
         <div className="space-y-2 border-t p-3">

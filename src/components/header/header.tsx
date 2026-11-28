@@ -50,6 +50,15 @@ const segmentTitles: Record<string, [string, string]> = {
   profile: ["আমার প্রোফাইল", "My Profile"],
 };
 
+const roleLabels: Record<string, [string, string]> = {
+  SUPER_ADMIN: ["সুপার অ্যাডমিন", "Super Admin"],
+  ADMIN: ["অ্যাডমিন", "Admin"],
+  MANAGER: ["ম্যানেজার", "Manager"],
+  TEACHER: ["শিক্ষক", "Teacher"],
+  STUDENT: ["শিক্ষার্থী", "Student"],
+  GUARDIAN: ["অভিভাবক", "Guardian"],
+};
+
 export function Header({ onMenuClick }: HeaderProps) {
   const pathname = usePathname();
   const { user } = useAuth();
@@ -63,6 +72,12 @@ export function Header({ onMenuClick }: HeaderProps) {
   const title = pair
     ? t(pair[0], pair[1])
     : t("মাদ্রাসা ম্যানেজমেন্ট সিস্টেম", "Madrasa Management System");
+  const rolePair = user ? roleLabels[user.role] : undefined;
+  const roleDisplay = user
+    ? rolePair
+      ? t(rolePair[0], rolePair[1])
+      : user.role.replaceAll("_", " ")
+    : "";
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center border-b bg-background/95 px-4 backdrop-blur sm:px-6">
@@ -79,13 +94,15 @@ export function Header({ onMenuClick }: HeaderProps) {
         <h1 className="truncate text-sm font-semibold sm:text-base">{title}</h1>
         <p className="hidden text-xs text-muted-foreground sm:block">
           {user
-            ? `${user.role.replaceAll("_", " ")} ${t("ওয়ার্কস্পেস", "Workspace")}`
+            ? `${roleDisplay} ${t("ওয়ার্কস্পেস", "Workspace")}`
             : t("মাদ্রাসা ম্যানেজমেন্ট সিস্টেম", "Madrasa Management System")}
         </p>
       </div>
 
       <div className="flex items-center gap-2">
-        <LanguageSwitcher compact />
+        <div className="hidden sm:block">
+          <LanguageSwitcher compact />
+        </div>
         <NotificationMenu />
         <UserMenu />
       </div>

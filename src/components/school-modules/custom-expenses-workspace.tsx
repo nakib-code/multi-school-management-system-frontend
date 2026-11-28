@@ -404,7 +404,9 @@ function CustomExpensesWorkspaceInner() {
     presetType: CustomExpenseFieldType = "TEXT",
   ) => {
     if (fieldDrafts.length >= 25) {
-      toast.error("সর্বোচ্চ ২৫টি কলাম যোগ করা যাবে");
+      toast.error(
+        t("সর্বোচ্চ ২৫টি কলাম যোগ করা যাবে", "Maximum 25 custom columns allowed"),
+      );
       return;
     }
     setFieldDrafts((prev) => [
@@ -456,12 +458,22 @@ function CustomExpensesWorkspaceInner() {
     e.preventDefault();
     const trimmedName = sheetName.trim();
     if (!trimmedName) {
-      toast.error("শিটের নাম লিখুন (যেমন: বাজার বিল)");
+      toast.error(
+        t(
+          "শিটের নাম লিখুন (যেমন: বাজার বিল)",
+          "Enter a sheet name (e.g. Bazar Bill)",
+        ),
+      );
       return;
     }
 
     if (fieldDrafts.some((f) => f.label.trim().length === 0)) {
-      toast.error("ফাঁকা কলামের নাম পূরণ করুন অথবা মুছে ফেলুন");
+      toast.error(
+        t(
+          "ফাঁকা কলামের নাম পূরণ করুন অথবা মুছে ফেলুন",
+          "Fill in or remove empty column names",
+        ),
+      );
       return;
     }
 
@@ -469,7 +481,12 @@ function CustomExpensesWorkspaceInner() {
     for (const f of fieldDrafts) {
       const key = f.label.trim().toLowerCase();
       if (seenLabels.has(key)) {
-        toast.error(`একই নামে দুটি কলাম ("${f.label.trim()}") দেওয়া যাবে না`);
+        toast.error(
+          t(
+            `একই নামে দুটি কলাম ("${f.label.trim()}") দেওয়া যাবে না`,
+            `Duplicate column name ("${f.label.trim()}") is not allowed`,
+          ),
+        );
         return;
       }
       seenLabels.add(key);
@@ -577,8 +594,10 @@ function CustomExpensesWorkspaceInner() {
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("ফাইলের সাইজ সর্বোচ্চ 5MB হতে পারবে");
+    if (file.size > 3 * 1024 * 1024) {
+      toast.error(
+        t("ফাইলের সাইজ সর্বোচ্চ 3MB হতে পারবে", "File size cannot exceed 3MB"),
+      );
       return;
     }
     const reader = new FileReader();
@@ -605,7 +624,9 @@ function CustomExpensesWorkspaceInner() {
 
     const amountNum = Number(entryAmount);
     if (!Number.isFinite(amountNum) || amountNum <= 0) {
-      toast.error("সঠিক টাকার পরিমাণ লিখুন (০ এর বেশি)");
+      toast.error(
+        t("সঠিক টাকার পরিমাণ লিখুন (০ এর বেশি)", "Enter a valid positive amount"),
+      );
       return;
     }
 
@@ -614,14 +635,24 @@ function CustomExpensesWorkspaceInner() {
       const raw = (entryFieldValues[field.fieldKey] ?? "").trim();
       if (!raw) {
         if (field.isRequired) {
-          toast.error(`"${field.label}" অবশ্যই পূরণ করতে হবে`);
+          toast.error(
+            t(
+              `"${field.label}" অবশ্যই পূরণ করতে হবে`,
+              `"${field.label}" is required`,
+            ),
+          );
           return;
         }
         fieldValuesPayload[field.fieldKey] = null;
       } else if (field.fieldType === "NUMBER") {
         const parsed = Number(raw);
         if (!Number.isFinite(parsed)) {
-          toast.error(`"${field.label}" অবশ্যই সঠিক সংখ্যা হতে হবে`);
+          toast.error(
+            t(
+              `"${field.label}" অবশ্যই সঠিক সংখ্যা হতে হবে`,
+              `"${field.label}" must be a valid number`,
+            ),
+          );
           return;
         }
         fieldValuesPayload[field.fieldKey] = parsed;
@@ -846,7 +877,7 @@ function CustomExpensesWorkspaceInner() {
                       <span>{sheet.name}</span>
                       {!sheet.isActive && (
                         <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
-                          Archived
+                          {t("আর্কাইভ", "Archived")}
                         </span>
                       )}
                       <span
@@ -855,7 +886,10 @@ function CustomExpensesWorkspaceInner() {
                             ? "bg-primary-foreground/20 text-primary-foreground"
                             : "bg-muted text-muted-foreground"
                         }`}
-                        title={`এই মাসে ${monthCount}টি এন্ট্রি (${formatBDT(monthTotal)})`}
+                        title={t(
+                          `এই মাসে ${monthCount}টি এন্ট্রি (${formatBDT(monthTotal)})`,
+                          `${monthCount} entries this month (${formatBDT(monthTotal)})`,
+                        )}
                       >
                         {monthCount}
                         {monthTotal > 0 ? ` • ${formatBDT(monthTotal)}` : ""}
@@ -1025,8 +1059,8 @@ function CustomExpensesWorkspaceInner() {
                     type="date"
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
-                    aria-label="Filter start date"
-                    title="শুরুর তারিখ (ঐচ্ছিক)"
+                    aria-label={t("শুরুর তারিখ", "Filter start date")}
+                    title={t("শুরুর তারিখ (ঐচ্ছিক)", "Start date (optional)")}
                     className="h-9 text-xs"
                   />
                   <div className="flex items-center gap-1.5">
@@ -1034,8 +1068,8 @@ function CustomExpensesWorkspaceInner() {
                       type="date"
                       value={endDate}
                       onChange={(e) => setEndDate(e.target.value)}
-                      aria-label="Filter end date"
-                      title="শেষ তারিখ (ঐচ্ছিক)"
+                      aria-label={t("শেষ তারিখ", "Filter end date")}
+                      title={t("শেষ তারিখ (ঐচ্ছিক)", "End date (optional)")}
                       className="h-9 text-xs"
                     />
                     {hasSubFilters && (
@@ -1048,7 +1082,7 @@ function CustomExpensesWorkspaceInner() {
                           setEndDate("");
                           setSearchInput("");
                         }}
-                        title="ফিল্টার রিসেট করুন"
+                        title={t("ফিল্টার রিসেট করুন", "Reset filters")}
                         className="h-9 w-9 shrink-0"
                       >
                         <X className="h-4 w-4" />
@@ -1064,12 +1098,20 @@ function CustomExpensesWorkspaceInner() {
           {activeSheet && (
             <div>
               {chartQuery.isLoading ? (
-                <LoadingState message="মাসিক চার্ট ও হিসাব লোড হচ্ছে..." />
+                <LoadingState
+                  message={t(
+                    "মাসিক চার্ট ও হিসাব লোড হচ্ছে...",
+                    "Loading monthly chart & ledger...",
+                  )}
+                />
               ) : chartQuery.isError || !chart ? (
                 <ErrorState
                   message={getApiErrorMessage(
                     chartQuery.error,
-                    "Failed to load monthly expense chart",
+                    t(
+                      "মাসিক খরচের চার্ট লোড করা যায়নি",
+                      "Failed to load monthly expense chart",
+                    ),
                   )}
                   onRetry={() => chartQuery.refetch()}
                 />
@@ -1100,30 +1142,36 @@ function CustomExpensesWorkspaceInner() {
                       {chart.hasActiveFilters &&
                         chart.unfilteredTotalAmount !== undefined && (
                           <span className="text-[11px]">
-                            (সময়কাল মোট: {formatBDT(chart.unfilteredTotalAmount)}
-                            )
+                            ({t("সময়কাল মোট", "Period total")}:{" "}
+                            {formatBDT(chart.unfilteredTotalAmount)})
                           </span>
                         )}
                     </span>
                   }
                   csvExport={{
-                    filename: `খরচ-${sanitizeFilenamePreservingUnicode(chart.sheet.name, `sheet-${chart.sheet.id}`)}-${startDate || chart.billingMonth}`,
+                    filename: `${t("খরচ", "expense")}-${sanitizeFilenamePreservingUnicode(chart.sheet.name, `sheet-${chart.sheet.id}`)}-${startDate || chart.billingMonth}`,
                     headers: [
-                      "Serial",
-                      "Date",
-                      "Voucher No",
-                      "Payment Method",
+                      t("ক্রমিক", "Serial"),
+                      t("তারিখ", "Date"),
+                      t("ভাউচার নং", "Voucher No"),
+                      t("মাধ্যম", "Payment Method"),
                       ...chart.sheet.fields.map((f) => f.label),
-                      "Amount (BDT)",
-                      "Recorded By",
-                      "Bill Attachment URL",
+                      t("টাকা (৳)", "Amount (BDT)"),
+                      t("লিপিবদ্ধকারী", "Recorded By"),
+                      t("বিল সংযুক্তি URL", "Bill Attachment URL"),
                     ],
                     rows: [
                       ...chart.rows.map((r) => [
                         r.serial,
                         r.entryDate,
                         r.voucherNo ?? "",
-                        r.paymentMethod ?? "CASH",
+                        (() => {
+                          const pair =
+                            PAYMENT_METHOD_LABELS[r.paymentMethod ?? "CASH"];
+                          return pair
+                            ? t(pair[0], pair[1])
+                            : (r.paymentMethod ?? "CASH");
+                        })(),
                         ...chart.sheet.fields.map(
                           (f) => r.fieldValues[f.fieldKey] ?? "",
                         ),
@@ -1132,8 +1180,11 @@ function CustomExpensesWorkspaceInner() {
                         r.attachmentUrl ?? "",
                       ]),
                       [
-                        "TOTAL",
-                        `${chart.entryCount} entries`,
+                        t("সর্বমোট", "TOTAL"),
+                        t(
+                          `${chart.entryCount}টি এন্ট্রি`,
+                          `${chart.entryCount} entries`,
+                        ),
                         "",
                         "",
                         ...chart.sheet.fields.map((f) =>
@@ -1192,16 +1243,20 @@ function CustomExpensesWorkspaceInner() {
                       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                         <div>
                           <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                            দৈনিক খরচ চার্ট — {periodRangeLabel}
+                            {t("দৈনিক খরচ চার্ট", "Daily Expense Chart")} —{" "}
+                            {periodRangeLabel}
                           </h4>
                           <p className="text-[11px] text-muted-foreground">
-                            প্রতিদিনের মোট খরচ (BDT) • সর্বোচ্চ:{" "}
-                            {formatBDT(maxDailySpend)}
+                            {t(
+                              "প্রতিদিনের মোট খরচ (BDT)",
+                              "Daily total expense (BDT)",
+                            )}{" "}
+                            • {t("সর্বোচ্চ", "Peak")}: {formatBDT(maxDailySpend)}
                           </p>
                         </div>
                         <div className="text-right">
                           <span className="text-xs text-muted-foreground">
-                            মোট:{" "}
+                            {t("মোট:", "Total:")}{" "}
                           </span>
                           <span className="text-sm font-bold text-primary">
                             {formatBDT(chart.totalAmount)}
@@ -1211,7 +1266,10 @@ function CustomExpensesWorkspaceInner() {
 
                       {maxDailySpend <= 0 ? (
                         <div className="flex h-28 items-center justify-center rounded-lg border border-dashed text-xs text-muted-foreground">
-                          এই সময়কালে কোনো এন্ট্রি পাওয়া যায়নি।
+                          {t(
+                            "এই সময়কালে কোনো এন্ট্রি পাওয়া যায়নি।",
+                            "No entries recorded for this period.",
+                          )}
                         </div>
                       ) : (
                         <div className="overflow-x-auto pb-1">
@@ -1231,7 +1289,7 @@ function CustomExpensesWorkspaceInner() {
                                 <div
                                   key={point.date}
                                   className="group relative flex h-full flex-1 flex-col items-center justify-end"
-                                  title={`${point.date}: ${formatBDT(point.totalAmount)} (${point.count} এন্ট্রি)`}
+                                  title={`${point.date}: ${formatBDT(point.totalAmount)} (${t(`${point.count}টি এন্ট্রি`, `${point.count} entries`)})`}
                                 >
                                   {point.totalAmount > 0 && (
                                     <span className="print-show-value mb-1 hidden text-[8px] font-semibold text-primary group-hover:block">
@@ -1294,9 +1352,10 @@ function CustomExpensesWorkspaceInner() {
                                 colSpan={chart.sheet.fields.length + 5}
                                 className="px-3 py-8 text-center text-muted-foreground"
                               >
-                                এই সময়কালে কোনো এন্ট্রি পাওয়া যায়নি। নতুন এন্ট্রি যোগ
-                                করতে উপরের &ldquo;এন্ট্রি যোগ করুন&rdquo; বাটনে ক্লিক
-                                করুন।
+                                {t(
+                                  'এই সময়কালে কোনো এন্ট্রি পাওয়া যায়নি। নতুন এন্ট্রি যোগ করতে উপরের "এন্ট্রি যোগ করুন" বাটনে ক্লিক করুন।',
+                                  'No entries found for this period. Click "Add Entry" above to record a new expense.',
+                                )}
                               </td>
                             </tr>
                           ) : (
@@ -1351,7 +1410,10 @@ function CustomExpensesWorkspaceInner() {
                                           })
                                         }
                                         className="h-7 w-7 p-0 text-blue-600"
-                                        title="বিল / মেমোর ছবি দেখুন"
+                                        title={t(
+                                          "বিল / মেমোর ছবি দেখুন",
+                                          "View attached bill / memo",
+                                        )}
                                       >
                                         <Paperclip className="h-3.5 w-3.5" />
                                       </Button>
@@ -1363,7 +1425,10 @@ function CustomExpensesWorkspaceInner() {
                                         variant="ghost"
                                         onClick={() => openEditEntryModal(row)}
                                         className="h-7 w-7 p-0"
-                                        title="Edit entry"
+                                        title={t(
+                                          "এন্ট্রি এডিট করুন",
+                                          "Edit entry",
+                                        )}
                                       >
                                         <Pencil className="h-3.5 w-3.5" />
                                       </Button>
@@ -1377,7 +1442,10 @@ function CustomExpensesWorkspaceInner() {
                                           setDeleteEntryTarget(row)
                                         }
                                         className="h-7 w-7 p-0 text-destructive hover:text-destructive"
-                                        title="Delete entry (Admin only)"
+                                        title={t(
+                                          "এন্ট্রি মুছুন (শুধু অ্যাডমিন)",
+                                          "Delete entry (Admin only)",
+                                        )}
                                       >
                                         <Trash2 className="h-3.5 w-3.5" />
                                       </Button>
@@ -1392,7 +1460,10 @@ function CustomExpensesWorkspaceInner() {
                           <tfoot className="border-t-2 bg-muted/30 font-semibold">
                             <tr>
                               <td colSpan={2} className="px-3 py-2.5 uppercase">
-                                মোট ({chart.entryCount}টি)
+                                {t(
+                                  `মোট (${chart.entryCount}টি)`,
+                                  `Total (${chart.entryCount})`,
+                                )}
                               </td>
                               {chart.sheet.fields.map((field) => (
                                 <td
@@ -1524,20 +1595,23 @@ function CustomExpensesWorkspaceInner() {
 
             {removedExistingColumns.length > 0 && (
               <div className="rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-900">
-                সতর্কতা: আপনি{" "}
+                {t("সতর্কতা: আপনি", "Warning: You removed")}{" "}
                 <strong>
                   {removedExistingColumns.map((c) => c.label).join(", ")}
-                </strong>{" "}
-                কলামটি সরিয়েছেন। সংরক্ষণ করলে এই কলামের পূর্বের সংরক্ষিত তথ্য টেবিল ও
-                রিপোর্টে আর দেখা যাবে না।
+                </strong>
+                {t(
+                  " কলামটি সরিয়েছেন। সংরক্ষণ করলে এই কলামের পূর্বের সংরক্ষিত তথ্য টেবিল ও রিপোর্টে আর দেখা যাবে না।",
+                  ". Saving will hide previously recorded data for removed column(s) from tables and reports.",
+                )}
               </div>
             )}
 
             {fieldDrafts.length === 0 ? (
               <p className="rounded-lg border border-dashed bg-background p-3 text-center text-xs text-muted-foreground">
-                কোনো অতিরিক্ত কলাম যোগ করা হয়নি — চাইলে শুধু তারিখ ও টাকা দিয়েও শিট তৈরি
-                করতে পারেন, অথবা উপরের টেমপ্লেট / &ldquo;কলাম যোগ করুন&rdquo; বাটনে
-                ক্লিক করুন।
+                {t(
+                  'কোনো অতিরিক্ত কলাম যোগ করা হয়নি — চাইলে শুধু তারিখ ও টাকা দিয়েও শিট তৈরি করতে পারেন, অথবা উপরের টেমপ্লেট / "কলাম যোগ করুন" বাটনে ক্লিক করুন।',
+                  'No custom columns added — you can create a simple Date & Amount sheet, pick a template above, or click "Add Column".',
+                )}
               </p>
             ) : (
               <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
@@ -1554,7 +1628,10 @@ function CustomExpensesWorkspaceInner() {
                           label: e.target.value,
                         })
                       }
-                      placeholder="কলামের নাম (যেমন: পণ্যের বিবরণ)"
+                      placeholder={t(
+                        "কলামের নাম (যেমন: পণ্যের বিবরণ)",
+                        "Column name (e.g. Item Description)",
+                      )}
                       className="h-8 text-xs"
                     />
                     <select
@@ -1565,7 +1642,7 @@ function CustomExpensesWorkspaceInner() {
                         })
                       }
                       className="h-8 rounded-md border bg-background px-2 text-xs"
-                      aria-label="Field type"
+                      aria-label={t("কলামের ধরন", "Field type")}
                     >
                       {(
                         ["TEXT", "NUMBER", "DATE"] as CustomExpenseFieldType[]
@@ -1599,7 +1676,7 @@ function CustomExpensesWorkspaceInner() {
                         disabled={index === 0}
                         onClick={() => moveDraftField(index, -1)}
                         className="h-7 w-7"
-                        title="Move up"
+                        title={t("উপরে নিন", "Move up")}
                       >
                         <ArrowUp className="h-3.5 w-3.5" />
                       </Button>
@@ -1610,7 +1687,7 @@ function CustomExpensesWorkspaceInner() {
                         disabled={index === fieldDrafts.length - 1}
                         onClick={() => moveDraftField(index, 1)}
                         className="h-7 w-7"
-                        title="Move down"
+                        title={t("নিচে নিন", "Move down")}
                       >
                         <ArrowDown className="h-3.5 w-3.5" />
                       </Button>
@@ -1620,7 +1697,7 @@ function CustomExpensesWorkspaceInner() {
                         variant="ghost"
                         onClick={() => removeDraftField(field.clientId)}
                         className="h-7 w-7 text-destructive hover:text-destructive"
-                        title="Remove column"
+                        title={t("কলাম মুছুন", "Remove column")}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>
@@ -1751,9 +1828,9 @@ function CustomExpensesWorkspaceInner() {
                     }
                     placeholder={
                       field.fieldType === "NUMBER"
-                        ? "সংখ্যা লিখুন"
+                        ? t("সংখ্যা লিখুন", "Enter number")
                         : field.fieldType === "TEXT"
-                          ? `${field.label} লিখুন`
+                          ? t(`${field.label} লিখুন`, `Enter ${field.label}`)
                           : undefined
                     }
                   />
@@ -1812,7 +1889,7 @@ function CustomExpensesWorkspaceInner() {
                   variant="ghost"
                   onClick={() => setEntryAttachmentUrl("")}
                   className="h-6 w-6 text-destructive"
-                  title="Remove attachment"
+                  title={t("সংযুক্তি সরান", "Remove attachment")}
                 >
                   <X className="h-3.5 w-3.5" />
                 </Button>
@@ -1978,9 +2055,17 @@ function CustomExpensesWorkspaceInner() {
 }
 
 export function CustomExpensesWorkspace() {
+  const { t } = useLanguage();
   return (
     <Suspense
-      fallback={<LoadingState message="কাস্টম বিল ও খরচের শিট লোড হচ্ছে..." />}
+      fallback={
+        <LoadingState
+          message={t(
+            "কাস্টম বিল ও খরচের শিট লোড হচ্ছে...",
+            "Loading custom bills & expense sheets...",
+          )}
+        />
+      }
     >
       <CustomExpensesWorkspaceInner />
     </Suspense>

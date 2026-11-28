@@ -21,7 +21,7 @@ export function DashboardFinanceSection({
   userRole: "ADMIN" | "MANAGER";
   finance?: SchoolDashboardFinance;
 }) {
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
   const basePath =
     userRole === "MANAGER" ? "/dashboard/manager" : "/dashboard/admin";
 
@@ -35,7 +35,7 @@ export function DashboardFinanceSection({
         <div>
           <h2 className="text-base font-semibold tracking-tight">
             {t("আর্থিক সারসংক্ষেপ", "Financial Summary")} —{" "}
-            {formatMonthLong(finance.billingMonth)}
+            {formatMonthLong(finance.billingMonth, lang)}
           </h2>
           <p className="text-xs text-muted-foreground">
             {t(

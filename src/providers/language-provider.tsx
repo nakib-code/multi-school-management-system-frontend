@@ -15,6 +15,7 @@ export type AppLanguage = "bn" | "en";
 const STORAGE_KEY = "sms_lang";
 const DEFAULT_LANG: AppLanguage = "bn";
 
+let memoryLang: AppLanguage = DEFAULT_LANG;
 const listeners = new Set<() => void>();
 
 function notifyListeners() {
@@ -46,9 +47,13 @@ function getSnapshot(): AppLanguage {
   if (typeof window === "undefined") return DEFAULT_LANG;
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY);
-    return stored === "en" ? "en" : "bn";
+    if (stored === "en" || stored === "bn") {
+      memoryLang = stored;
+      return stored;
+    }
+    return memoryLang;
   } catch {
-    return DEFAULT_LANG;
+    return memoryLang;
   }
 }
 
@@ -57,15 +62,24 @@ function getServerSnapshot(): AppLanguage {
 }
 
 function persistLanguage(next: AppLanguage) {
+  memoryLang = next;
   if (typeof window !== "undefined") {
     try {
       window.localStorage.setItem(STORAGE_KEY, next);
     } catch {
-      // Ignore storage quota or private-mode errors
+      // Ignore storage quota or private-mode errors; memoryLang preserves selection
     }
     document.documentElement.lang = next;
   }
   notifyListeners();
+}
+
+export function getActiveLanguage(): AppLanguage {
+  return getSnapshot();
+}
+
+export function tl(bn: string, en: string): string {
+  return getSnapshot() === "bn" ? bn : en;
 }
 
 export interface LanguageContextValue {

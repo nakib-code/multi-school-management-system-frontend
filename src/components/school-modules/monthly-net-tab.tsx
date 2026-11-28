@@ -28,6 +28,13 @@ import {
 import { useAuth } from "@/providers/auth-provider";
 import { useLanguage } from "@/providers/language-provider";
 
+const INCOME_CATEGORY_I18N: Record<string, [string, string]> = {
+  MONTHLY_FEE: ["ছাত্রদের মাসিক ফি", "Monthly Student Fees"],
+  ADMISSION_FEE: ["ছাত্রদের অ্যাডমিশন ফি", "Admission Fees"],
+  OTHER_STUDENT_FEE: ["অন্যান্য ছাত্র ফি", "Other Student Fees"],
+  OTHER_INCOME: ["অন্যান্য আয় / অনুদান", "Other Income / Donations"],
+};
+
 export function MonthlyNetTab({
   schoolId,
   generatedBy,
@@ -41,6 +48,11 @@ export function MonthlyNetTab({
     useState<string>(getCurrentDhakaMonth);
   const [trendMonths, setTrendMonths] = useState<number>(6);
   const [includePayroll, setIncludePayroll] = useState<boolean>(true);
+
+  const getIncomeCategoryLabel = (category: string, fallback: string) => {
+    const pair = INCOME_CATEGORY_I18N[category];
+    return pair ? t(pair[0], pair[1]) : fallback;
+  };
 
   const query = useMonthlyNetReport(schoolId, {
     billingMonth,
@@ -61,17 +73,35 @@ export function MonthlyNetTab({
   const maxTrendValue = useMemo(() => {
     if (!data) return 0;
     return data.trend.reduce(
-      (max, t) => Math.max(max, t.totalIncome, t.totalExpense),
+      (max, item) => Math.max(max, item.totalIncome, item.totalExpense),
       0,
     );
   }, [data]);
 
   const trendTotals = useMemo(() => {
-    if (!data) return { income: 0, expense: 0, net: 0 };
-    const income = data.trend.reduce((s, t) => s + t.totalIncome, 0);
-    const expense = data.trend.reduce((s, t) => s + t.totalExpense, 0);
+    if (!data) {
+      return {
+        income: 0,
+        customExpense: 0,
+        payrollExpense: 0,
+        expense: 0,
+        net: 0,
+      };
+    }
+    const income = data.trend.reduce((s, item) => s + item.totalIncome, 0);
+    const customExpense = data.trend.reduce(
+      (s, item) => s + (item.customExpense ?? 0),
+      0,
+    );
+    const payrollExpense = data.trend.reduce(
+      (s, item) => s + (data.includePayroll ? (item.payrollExpense ?? 0) : 0),
+      0,
+    );
+    const expense = data.trend.reduce((s, item) => s + item.totalExpense, 0);
     return {
       income: Math.round((income + Number.EPSILON) * 100) / 100,
+      customExpense: Math.round((customExpense + Number.EPSILON) * 100) / 100,
+      payrollExpense: Math.round((payrollExpense + Number.EPSILON) * 100) / 100,
       expense: Math.round((expense + Number.EPSILON) * 100) / 100,
       net: Math.round((income - expense + Number.EPSILON) * 100) / 100,
     };
@@ -297,37 +327,47 @@ export function MonthlyNetTab({
             csvExport={{
               filename: `monthly-net-${data.billingMonth}-${data.trendMonths}m`,
               headers: [
-                "Month",
-                "Total Income (BDT)",
-                "Custom Expense (BDT)",
-                "Teacher Payroll (BDT)",
-                "Total Expense (BDT)",
-                "Net Balance (BDT)",
-                "Status",
+                t("মাস", "Month"),
+                t("মোট আয় (৳)", "Total Income (BDT)"),
+                t("কাস্টম খরচ (৳)", "Custom Expense (BDT)"),
+                t("শিক্ষক বেতন (৳)", "Teacher Payroll (BDT)"),
+                t("মোট খরচ (৳)", "Total Expense (BDT)"),
+                t("নিট ব্যালেন্স (৳)", "Net Balance (BDT)"),
+                t("অবস্থা", "Status"),
               ],
               rows: [
                 // Non-overlapping monthly trend rows so spreadsheet SUM() is always exact
-                ...data.trend.map((t) => [
-                  t.billingMonth,
-                  t.totalIncome,
-                  t.customExpense ?? 0,
-                  data.includePayroll ? (t.payrollExpense ?? 0) : 0,
-                  t.totalExpense,
-                  t.netBalance,
-                  t.status,
+                ...data.trend.map((row) => [
+                  row.billingMonth,
+                  row.totalIncome,
+                  row.customExpense ?? 0,
+                  data.includePayroll ? (row.payrollExpense ?? 0) : 0,
+                  row.totalExpense,
+                  row.netBalance,
+                  row.status === "SURPLUS"
+                    ? t("উদ্বৃত্ত", "SURPLUS")
+                    : t("ঘাটতি", "DEFICIT"),
                 ]),
                 [
-                  `TREND TOTAL (${data.trendMonths}M)`,
+                  t(
+                    `ট্রেন্ড সর্বমোট (${data.trendMonths} মাস)`,
+                    `TREND TOTAL (${data.trendMonths}M)`,
+                  ),
                   trendTotals.income,
-                  "",
-                  "",
+                  trendTotals.customExpense,
+                  trendTotals.payrollExpense,
                   trendTotals.expense,
                   trendTotals.net,
-                  trendTotals.net >= 0 ? "SURPLUS" : "DEFICIT",
+                  trendTotals.net >= 0
+                    ? t("উদ্বৃত্ত", "SURPLUS")
+                    : t("ঘাটতি", "DEFICIT"),
                 ],
                 ["", "", "", "", "", "", ""],
                 [
-                  `--- SELECTED MONTH (${data.billingMonth}) BREAKDOWN (REFERENCE ONLY) ---`,
+                  t(
+                    `--- নির্বাচিত মাস (${data.billingMonth}) খাতভিত্তিক বিবরণ (শুধুমাত্র রেফারেন্স) ---`,
+                    `--- SELECTED MONTH (${data.billingMonth}) BREAKDOWN (REFERENCE ONLY) ---`,
+                  ),
                   "",
                   "",
                   "",
@@ -336,22 +376,26 @@ export function MonthlyNetTab({
                   "",
                 ],
                 ...data.incomeBreakdown.byCategory.map((c) => [
-                  `Income: ${c.label}`,
+                  `${t("আয়", "Income")}: ${getIncomeCategoryLabel(c.category, c.label)}`,
                   `${c.amount} BDT (${c.percentage}%)`,
                   "",
                   "",
                   "",
                   "",
-                  `${c.count} entries`,
+                  t(`${c.count}টি এন্ট্রি`, `${c.count} entries`),
                 ]),
                 ...data.expenseBreakdown.map((e) => [
-                  `Expense: ${e.sheetName}`,
+                  `${t("খরচ", "Expense")}: ${
+                    e.sourceType === "TEACHER_PAYROLL"
+                      ? t("শিক্ষক বেতন", "Teacher Payroll")
+                      : e.sheetName
+                  }`,
                   "",
                   "",
                   "",
                   `${e.totalAmount} BDT (${e.percentage}%)`,
                   "",
-                  `${e.entryCount} entries`,
+                  t(`${e.entryCount}টি এন্ট্রি`, `${e.entryCount} entries`),
                 ]),
               ],
             }}
@@ -387,7 +431,8 @@ export function MonthlyNetTab({
                 </div>
                 <div>
                   <span className="text-muted-foreground">
-                    {t("নিট ব্যালেন্স", "Net Balance")} ({data.summary.status})
+                    {t("নিট ব্যালেন্স", "Net Balance")} (
+                    {isSurplus ? t("উদ্বৃত্ত", "SURPLUS") : t("ঘাটতি", "DEFICIT")})
                   </span>
                   <p
                     className={`text-base font-bold ${
@@ -426,7 +471,7 @@ export function MonthlyNetTab({
                       <div key={cat.category} className="space-y-1">
                         <div className="flex items-center justify-between text-xs">
                           <span className="font-medium">
-                            {cat.label}{" "}
+                            {getIncomeCategoryLabel(cat.category, cat.label)}{" "}
                             <span className="text-[10px] text-muted-foreground">
                               ({cat.count})
                             </span>
@@ -485,7 +530,7 @@ export function MonthlyNetTab({
                                       {t("শিক্ষক বেতন", "Teacher Payroll")}
                                     </span>
                                     <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[9px] font-semibold text-rose-800">
-                                      PAYROLL
+                                      {t("বেতন", "PAYROLL")}
                                     </span>
                                   </span>
                                 ) : (
@@ -581,7 +626,7 @@ export function MonthlyNetTab({
                           <div
                             key={pt.date}
                             className="flex h-full flex-1 flex-col items-center justify-end"
-                            title={`${pt.date} | আয়: ${formatBDT(pt.income)} | খরচ: ${formatBDT(pt.expense)} | নিট: ${formatSignedBDT(pt.net)}`}
+                            title={`${pt.date} | ${t("আয়", "Income")}: ${formatBDT(pt.income)} | ${t("খরচ", "Expense")}: ${formatBDT(pt.expense)} | ${t("নিট", "Net")}: ${formatSignedBDT(pt.net)}`}
                           >
                             <div className="flex h-full w-full items-end justify-center gap-0.5">
                               <div
@@ -640,70 +685,78 @@ export function MonthlyNetTab({
                 {maxTrendValue > 0 && (
                   <div className="overflow-x-auto pb-1">
                     <div className="flex h-44 min-w-[420px] items-end gap-4 border-b border-l px-4 pt-6">
-                      {data.trend.map((t) => {
+                      {data.trend.map((trendItem) => {
                         const incPct =
-                          t.totalIncome > 0
+                          trendItem.totalIncome > 0
                             ? Math.max(
                                 6,
                                 Math.round(
-                                  (t.totalIncome / maxTrendValue) * 100,
+                                  (trendItem.totalIncome / maxTrendValue) * 100,
                                 ),
                               )
                             : 0;
                         const expPct =
-                          t.totalExpense > 0
+                          trendItem.totalExpense > 0
                             ? Math.max(
                                 6,
                                 Math.round(
-                                  (t.totalExpense / maxTrendValue) * 100,
+                                  (trendItem.totalExpense / maxTrendValue) *
+                                    100,
                                 ),
                               )
                             : 0;
-                        const isSelected = t.billingMonth === data.billingMonth;
+                        const isSelected =
+                          trendItem.billingMonth === data.billingMonth;
                         return (
                           <div
-                            key={t.billingMonth}
+                            key={trendItem.billingMonth}
                             className={`group flex h-full flex-1 flex-col items-center justify-end rounded-t px-1 ${
                               isSelected ? "bg-primary/5" : ""
                             }`}
-                            title={`${t.billingMonth} | আয়: ${formatBDT(t.totalIncome)} | খরচ: ${formatBDT(t.totalExpense)} | নিট: ${formatSignedBDT(t.netBalance)}`}
+                            title={`${trendItem.billingMonth} | ${t("আয়", "Income")}: ${formatBDT(trendItem.totalIncome)} | ${t("খরচ", "Expense")}: ${formatBDT(trendItem.totalExpense)} | ${t("নিট", "Net")}: ${formatSignedBDT(trendItem.netBalance)}`}
                           >
                             <div className="flex h-full items-end gap-1.5">
                               <div className="flex h-full flex-col items-center justify-end">
-                                {t.totalIncome > 0 && (
+                                {trendItem.totalIncome > 0 && (
                                   <span className="print-show-value mb-0.5 text-[8px] font-semibold text-emerald-700">
-                                    {Math.round(t.totalIncome).toLocaleString()}
-                                  </span>
-                                )}
-                                <div
-                                  className={`w-5 rounded-t ${
-                                    t.totalIncome > 0
-                                      ? "bg-emerald-500"
-                                      : "bg-muted/40"
-                                  }`}
-                                  style={{
-                                    height:
-                                      t.totalIncome > 0 ? `${incPct}%` : "3px",
-                                  }}
-                                />
-                              </div>
-                              <div className="flex h-full flex-col items-center justify-end">
-                                {t.totalExpense > 0 && (
-                                  <span className="print-show-value mb-0.5 text-[8px] font-semibold text-rose-700">
                                     {Math.round(
-                                      t.totalExpense,
+                                      trendItem.totalIncome,
                                     ).toLocaleString()}
                                   </span>
                                 )}
                                 <div
                                   className={`w-5 rounded-t ${
-                                    t.totalExpense > 0
+                                    trendItem.totalIncome > 0
+                                      ? "bg-emerald-500"
+                                      : "bg-muted/40"
+                                  }`}
+                                  style={{
+                                    height:
+                                      trendItem.totalIncome > 0
+                                        ? `${incPct}%`
+                                        : "3px",
+                                  }}
+                                />
+                              </div>
+                              <div className="flex h-full flex-col items-center justify-end">
+                                {trendItem.totalExpense > 0 && (
+                                  <span className="print-show-value mb-0.5 text-[8px] font-semibold text-rose-700">
+                                    {Math.round(
+                                      trendItem.totalExpense,
+                                    ).toLocaleString()}
+                                  </span>
+                                )}
+                                <div
+                                  className={`w-5 rounded-t ${
+                                    trendItem.totalExpense > 0
                                       ? "bg-rose-500"
                                       : "bg-muted/40"
                                   }`}
                                   style={{
                                     height:
-                                      t.totalExpense > 0 ? `${expPct}%` : "3px",
+                                      trendItem.totalExpense > 0
+                                        ? `${expPct}%`
+                                        : "3px",
                                   }}
                                 />
                               </div>
@@ -715,7 +768,7 @@ export function MonthlyNetTab({
                                   : "text-muted-foreground"
                               }`}
                             >
-                              {formatMonthShort(t.billingMonth)}
+                              {formatMonthShort(trendItem.billingMonth, lang)}
                             </span>
                           </div>
                         );
@@ -816,7 +869,12 @@ export function MonthlyNetTab({
                         <td className="px-3 py-2.5 text-right text-emerald-700">
                           {formatBDT(trendTotals.income)}
                         </td>
-                        <td className="px-3 py-2.5 text-right" colSpan={2} />
+                        <td className="px-3 py-2.5 text-right text-muted-foreground">
+                          {formatBDT(trendTotals.customExpense)}
+                        </td>
+                        <td className="px-3 py-2.5 text-right text-muted-foreground">
+                          {formatBDT(trendTotals.payrollExpense)}
+                        </td>
                         <td className="px-3 py-2.5 text-right text-rose-700">
                           {formatBDT(trendTotals.expense)}
                         </td>

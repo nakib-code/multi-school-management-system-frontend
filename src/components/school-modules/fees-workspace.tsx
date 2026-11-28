@@ -51,9 +51,10 @@ import {
 } from "@/features/fees/hooks";
 import {
   ALL_FEE_TYPES,
-  CONCESSION_TYPE_LABELS,
+  CONCESSION_TYPE_LABELS_I18N,
   type FeeStatus,
   type FeeType,
+  getFeeTypeLabel,
   type StudentFeeRecord,
   type StudentPaymentMethod,
   type StudentPaymentRecord,
@@ -114,6 +115,15 @@ export function FeesWorkspace() {
   const [classFilter, setClassFilter] = useState<string>("ALL");
   const [sectionFilter, setSectionFilter] = useState<string>("ALL");
   const [studentFilter, setStudentFilter] = useState<string>("ALL");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const sid = params.get("studentId");
+    if (sid && /^\d+$/.test(sid)) {
+      setStudentFilter(sid);
+    }
+  }, []);
 
   const [createOpen, setCreateOpen] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
@@ -927,7 +937,7 @@ export function FeesWorkspace() {
                 <option value="ALL">{t("সকল ফির ধরন", "All Fee Types")}</option>
                 {ALL_FEE_TYPES.map((ft) => (
                   <option key={ft.value} value={ft.value}>
-                    {ft.label}
+                    {isBn ? ft.labelBn : ft.label}
                   </option>
                 ))}
               </select>
@@ -1024,7 +1034,7 @@ export function FeesWorkspace() {
                     <td className="px-4 py-3">
                       <p className="font-medium">{f.title}</p>
                       <p className="text-xs text-muted-foreground">
-                        {f.feeType}
+                        {getFeeTypeLabel(f.feeType, isBn ? "bn" : "en")}
                         {f.description ? ` • ${f.description}` : ""}
                       </p>
                     </td>
@@ -1034,7 +1044,11 @@ export function FeesWorkspace() {
                         {f.concessionAmountNum > 0 && (
                           <span className="ml-1.5 rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold text-violet-800">
                             {f.concessionType
-                              ? CONCESSION_TYPE_LABELS[f.concessionType]
+                              ? isBn
+                                ? CONCESSION_TYPE_LABELS_I18N[f.concessionType]
+                                    .bn
+                                : CONCESSION_TYPE_LABELS_I18N[f.concessionType]
+                                    .en
                               : t("ছাড়", "Discount")}{" "}
                             −৳{f.concessionAmountNum.toLocaleString()}
                           </span>
@@ -1336,7 +1350,7 @@ export function FeesWorkspace() {
               >
                 {ALL_FEE_TYPES.map((ft) => (
                   <option key={ft.value} value={ft.value}>
-                    {ft.label}
+                    {isBn ? ft.labelBn : ft.label}
                   </option>
                 ))}
               </select>
@@ -1527,7 +1541,7 @@ export function FeesWorkspace() {
               >
                 {ALL_FEE_TYPES.map((ft) => (
                   <option key={ft.value} value={ft.value}>
-                    {ft.label}
+                    {isBn ? ft.labelBn : ft.label}
                   </option>
                 ))}
               </select>
@@ -1925,145 +1939,197 @@ export function FeesWorkspace() {
         onClose={() => setEditFee(null)}
         title={t("ফি সম্পাদনা / মওকুফ করুন", "Edit / Waive Student Fee")}
       >
-        <form onSubmit={handleUpdateFee} className="space-y-4">
-          <div className="space-y-1">
-            <Label>{t("শিরোনাম", "Title")}</Label>
-            <Input
-              required
-              value={editFeeForm.title}
-              onChange={(e) =>
-                setEditFeeForm({ ...editFeeForm, title: e.target.value })
-              }
-            />
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1">
-              <Label>{t("টাকার পরিমাণ (৳)", "Amount (BDT)")}</Label>
-              <Input
-                type="number"
-                min={0}
-                step="0.01"
-                required
-                value={editFeeForm.amount}
-                onChange={(e) =>
-                  setEditFeeForm({ ...editFeeForm, amount: e.target.value })
-                }
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>{t("অবস্থা", "Status")}</Label>
-              <select
-                value={editFeeForm.status}
-                disabled={!isAdmin}
-                onChange={(e) =>
-                  setEditFeeForm({
-                    ...editFeeForm,
-                    status: e.target.value as FeeStatus,
-                  })
-                }
-                className="h-9 w-full rounded-md border bg-background px-3 text-sm disabled:opacity-60"
-              >
-                <option value="PENDING">{t("অপরিশোধিত", "Pending")}</option>
-                <option value="PARTIAL">{t("আংশিক", "Partial")}</option>
-                <option value="OVERDUE">{t("মেয়াদোত্তীর্ণ", "Overdue")}</option>
-                <option value="PAID">{t("পরিশোধিত", "Paid")}</option>
-                <option value="WAIVED">
-                  {t("মওকুফ (বাকি টাকা মওকুফ)", "Waived (Remaining Forgiven)")}
-                </option>
-              </select>
-            </div>
-          </div>
-          {isAdmin ? (
-            <div className="grid gap-3 rounded-xl border bg-muted/20 p-3 sm:grid-cols-2">
+        {(() => {
+          const editFeeEnriched = editFee
+            ? enrichedFees.find((f) => f.id === editFee.id)
+            : undefined;
+          const editRemainingDue = editFeeEnriched
+            ? editFeeEnriched.remaining
+            : editFee
+              ? Math.max(
+                  0,
+                  Number(editFee.computedDue ?? Number(editFee.amount)),
+                )
+              : 0;
+          return (
+            <form onSubmit={handleUpdateFee} className="space-y-4">
               <div className="space-y-1">
-                <Label>{t("আংশিক / পূর্ণ মওকুফ (৳)", "Waived Amount (৳)")}</Label>
+                <Label>{t("শিরোনাম", "Title")}</Label>
                 <Input
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  placeholder="0"
-                  value={editFeeForm.waivedAmount}
+                  required
+                  value={editFeeForm.title}
                   onChange={(e) =>
-                    setEditFeeForm({
-                      ...editFeeForm,
-                      waivedAmount: e.target.value,
-                    })
+                    setEditFeeForm({ ...editFeeForm, title: e.target.value })
                   }
                 />
-                <p className="text-[10px] text-muted-foreground">
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <Label>{t("টাকার পরিমাণ (৳)", "Amount (BDT)")}</Label>
+                  <Input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    required
+                    value={editFeeForm.amount}
+                    onChange={(e) =>
+                      setEditFeeForm({ ...editFeeForm, amount: e.target.value })
+                    }
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label>{t("অবস্থা", "Status")}</Label>
+                  <select
+                    value={
+                      editRemainingDue > 0 && editFeeForm.status === "PAID"
+                        ? "PENDING"
+                        : editFeeForm.status
+                    }
+                    disabled={!isAdmin}
+                    onChange={(e) =>
+                      setEditFeeForm({
+                        ...editFeeForm,
+                        status: e.target.value as FeeStatus,
+                      })
+                    }
+                    className="h-9 w-full rounded-md border bg-background px-3 text-sm disabled:opacity-60"
+                  >
+                    <option value="PENDING">{t("অপরিশোধিত", "Pending")}</option>
+                    <option value="PARTIAL">{t("আংশিক", "Partial")}</option>
+                    <option value="OVERDUE">
+                      {t("মেয়াদোত্তীর্ণ", "Overdue")}
+                    </option>
+                    {editRemainingDue <= 0 && (
+                      <option value="PAID">{t("পরিশোধিত", "Paid")}</option>
+                    )}
+                    <option value="WAIVED">
+                      {t("মওকুফ (বাকি টাকা মওকুফ)", "Waived (Remaining Forgiven)")}
+                    </option>
+                  </select>
+                </div>
+              </div>
+              {editFee && editRemainingDue > 0 && canManage && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2.5 text-xs text-emerald-950">
+                  <p className="min-w-0 flex-1">
+                    {t(
+                      "ফি পরিশোধিত হিসেবে দেখাতে এবং রশিদ (RCP-) ও আয়ের খাতায় যুক্ত করতে পেমেন্ট রেকর্ড করুন।",
+                      "To mark this fee paid with an official RCP- receipt and record it in Income & Cash ledgers, record a payment instead.",
+                    )}
+                  </p>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      const target = editFee;
+                      setEditFee(null);
+                      openPayModal(target, editRemainingDue, "CASH");
+                    }}
+                    className="h-8 gap-1.5 border-emerald-300 bg-white text-emerald-900 hover:bg-emerald-100"
+                  >
+                    <Banknote className="h-3.5 w-3.5" />
+                    {t("নগদ / ব্যাংক পেমেন্ট নিন", "Record Cash / Bank Payment")}
+                  </Button>
+                </div>
+              )}
+              {isAdmin ? (
+                <div className="grid gap-3 rounded-xl border bg-muted/20 p-3 sm:grid-cols-2">
+                  <div className="space-y-1">
+                    <Label>
+                      {t("আংশিক / পূর্ণ মওকুফ (৳)", "Waived Amount (৳)")}
+                    </Label>
+                    <Input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      placeholder="0"
+                      value={editFeeForm.waivedAmount}
+                      onChange={(e) =>
+                        setEditFeeForm({
+                          ...editFeeForm,
+                          waivedAmount: e.target.value,
+                        })
+                      }
+                    />
+                    <p className="text-[10px] text-muted-foreground">
+                      {t(
+                        "আগে পরিশোধিত টাকা অক্ষুণ্ণ রেখে বাকি টাকা মওকুফ করুন।",
+                        "Waive remaining balance while preserving previously verified payments.",
+                      )}
+                    </p>
+                  </div>
+                  <div className="space-y-1">
+                    <Label>{t("মওকুফের কারণ", "Waiver Reason")}</Label>
+                    <Input
+                      placeholder={t(
+                        "যেমন: এতিম / আর্থিক অসচ্ছলতা / মুহতামিমের অনুমোদন",
+                        "e.g. Orphan / financial hardship / Principal approval",
+                      )}
+                      value={editFeeForm.waiverReason}
+                      onChange={(e) =>
+                        setEditFeeForm({
+                          ...editFeeForm,
+                          waiverReason: e.target.value,
+                        })
+                      }
+                    />
+                  </div>
+                </div>
+              ) : (
+                <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
                   {t(
-                    "আগে পরিশোধিত টাকা অক্ষুণ্ণ রেখে বাকি টাকা মওকুফ করুন।",
-                    "Waive remaining balance while preserving previously verified payments.",
+                    "আংশিক বা পূর্ণ ফি মওকুফ (Waiver) অনুমোদনের ক্ষমতা শুধু School Admin-এর।",
+                    "Only the School Admin can approve partial or full fee waivers.",
                   )}
                 </p>
+              )}
+              <div className="space-y-1">
+                <Label>{t("শেষ তারিখ", "Due Date")}</Label>
+                <Input
+                  type="date"
+                  required
+                  value={editFeeForm.dueDate}
+                  onChange={(e) =>
+                    setEditFeeForm({ ...editFeeForm, dueDate: e.target.value })
+                  }
+                />
               </div>
               <div className="space-y-1">
-                <Label>{t("মওকুফের কারণ", "Waiver Reason")}</Label>
-                <Input
+                <Label>
+                  {t("বিবরণ / নোট (ঐচ্ছিক)", "Description / Notes (Optional)")}
+                </Label>
+                <Textarea
+                  rows={2}
                   placeholder={t(
-                    "যেমন: এতিম / আর্থিক অসচ্ছলতা / মুহতামিমের অনুমোদন",
-                    "e.g. Orphan / financial hardship / Principal approval",
+                    "ঐচ্ছিক নোট বা মওকুফের বিবরণ...",
+                    "Optional notes or waiver reason...",
                   )}
-                  value={editFeeForm.waiverReason}
+                  value={editFeeForm.description}
                   onChange={(e) =>
                     setEditFeeForm({
                       ...editFeeForm,
-                      waiverReason: e.target.value,
+                      description: e.target.value,
                     })
                   }
                 />
               </div>
-            </div>
-          ) : (
-            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-              {t(
-                "আংশিক বা পূর্ণ ফি মওকুফ (Waiver) অনুমোদনের ক্ষমতা শুধু School Admin-এর।",
-                "Only the School Admin can approve partial or full fee waivers.",
-              )}
-            </p>
-          )}
-          <div className="space-y-1">
-            <Label>{t("শেষ তারিখ", "Due Date")}</Label>
-            <Input
-              type="date"
-              required
-              value={editFeeForm.dueDate}
-              onChange={(e) =>
-                setEditFeeForm({ ...editFeeForm, dueDate: e.target.value })
-              }
-            />
-          </div>
-          <div className="space-y-1">
-            <Label>
-              {t("বিবরণ / নোট (ঐচ্ছিক)", "Description / Notes (Optional)")}
-            </Label>
-            <Textarea
-              rows={2}
-              placeholder={t(
-                "ঐচ্ছিক নোট বা মওকুফের বিবরণ...",
-                "Optional notes or waiver reason...",
-              )}
-              value={editFeeForm.description}
-              onChange={(e) =>
-                setEditFeeForm({ ...editFeeForm, description: e.target.value })
-              }
-            />
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setEditFee(null)}
-            >
-              {t("বাতিল", "Cancel")}
-            </Button>
-            <Button type="submit" disabled={updateFeeMut.isPending}>
-              {updateFeeMut.isPending
-                ? t("সংরক্ষণ হচ্ছে...", "Saving...")
-                : t("পরিবর্তন সংরক্ষণ করুন", "Save Changes")}
-            </Button>
-          </div>
-        </form>
+              <div className="flex justify-end gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setEditFee(null)}
+                >
+                  {t("বাতিল", "Cancel")}
+                </Button>
+                <Button type="submit" disabled={updateFeeMut.isPending}>
+                  {updateFeeMut.isPending
+                    ? t("সংরক্ষণ হচ্ছে...", "Saving...")
+                    : t("পরিবর্তন সংরক্ষণ করুন", "Save Changes")}
+                </Button>
+              </div>
+            </form>
+          );
+        })()}
       </Modal>
 
       {/* Delete Fee Confirmation Modal */}

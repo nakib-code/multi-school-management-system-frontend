@@ -23,6 +23,17 @@ export const CONCESSION_TYPE_LABELS: Record<StudentConcessionType, string> = {
   CUSTOM: "বিশেষ ছাড় (Custom)",
 };
 
+export const CONCESSION_TYPE_LABELS_I18N: Record<
+  StudentConcessionType,
+  { bn: string; en: string }
+> = {
+  ORPHAN: { bn: "এতিম", en: "Orphan" },
+  LILLAH: { bn: "লিল্লাহ বোর্ডিং", en: "Lillah Boarding" },
+  SIBLING: { bn: "ভাই-বোন ছাড়", en: "Sibling" },
+  SCHOLARSHIP: { bn: "বৃত্তি", en: "Scholarship" },
+  CUSTOM: { bn: "বিশেষ ছাড়", en: "Custom" },
+};
+
 export type FeeType =
   | "ADMISSION"
   | "MONTHLY"
@@ -33,16 +44,29 @@ export type FeeType =
   | "LAB"
   | "OTHER";
 
-export const ALL_FEE_TYPES: Array<{ value: FeeType; label: string }> = [
-  { value: "ADMISSION", label: "Admission Fee" },
-  { value: "MONTHLY", label: "Monthly Tuition" },
-  { value: "EXAM", label: "Exam Fee" },
-  { value: "SESSION", label: "Session Fee" },
-  { value: "TRANSPORT", label: "Transport Fee" },
-  { value: "LIBRARY", label: "Library Fee" },
-  { value: "LAB", label: "Lab Fee" },
-  { value: "OTHER", label: "Other / Custom" },
+export const ALL_FEE_TYPES: Array<{
+  value: FeeType;
+  label: string;
+  labelBn: string;
+}> = [
+  { value: "ADMISSION", label: "Admission Fee", labelBn: "ভর্তি ফি" },
+  { value: "MONTHLY", label: "Monthly Tuition", labelBn: "মাসিক বেতন" },
+  { value: "EXAM", label: "Exam Fee", labelBn: "পরীক্ষার ফি" },
+  { value: "SESSION", label: "Session Fee", labelBn: "সেশন ফি" },
+  { value: "TRANSPORT", label: "Transport Fee", labelBn: "যাতায়াত ফি" },
+  { value: "LIBRARY", label: "Library Fee", labelBn: "লাইব্রেরি ফি" },
+  { value: "LAB", label: "Lab Fee", labelBn: "ল্যাব ফি" },
+  { value: "OTHER", label: "Other / Custom", labelBn: "অন্যান্য ফি" },
 ];
+
+export function getFeeTypeLabel(
+  feeType: FeeType | string,
+  lang: "bn" | "en",
+): string {
+  const found = ALL_FEE_TYPES.find((ft) => ft.value === feeType);
+  if (!found) return feeType;
+  return lang === "bn" ? found.labelBn : found.label;
+}
 export type FeeStatus = "PENDING" | "PARTIAL" | "OVERDUE" | "PAID" | "WAIVED";
 export type StudentPaymentStatus = "PENDING" | "VERIFIED" | "REJECTED";
 

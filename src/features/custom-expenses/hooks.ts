@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { dashboardKeys } from "@/features/dashboard/hooks";
 import { reportKeys } from "@/features/reports/hooks";
 import { api, getApiErrorMessage } from "@/lib/api";
+import { tl } from "@/providers/language-provider";
 import type {
   CreateCustomExpenseEntryInput,
   CreateCustomExpenseSheetInput,
@@ -104,10 +105,17 @@ export function useCreateCustomExpenseSheet(schoolId: number) {
       qc.invalidateQueries({ queryKey: customExpenseKeys.all(schoolId) });
       qc.invalidateQueries({ queryKey: reportKeys.all });
       qc.invalidateQueries({ queryKey: dashboardKeys.all });
-      toast.success(`"${sheet.name}" তৈরি হয়েছে`);
+      toast.success(
+        tl(`"${sheet.name}" তৈরি হয়েছে`, `"${sheet.name}" created`),
+      );
     },
     onError: (err) => {
-      toast.error(getApiErrorMessage(err, "Failed to create custom sheet"));
+      toast.error(
+        getApiErrorMessage(
+          err,
+          tl("কাস্টম শিট তৈরি করা যায়নি", "Failed to create custom sheet"),
+        ),
+      );
     },
   });
 }
@@ -132,10 +140,15 @@ export function useUpdateCustomExpenseSheetFields(schoolId: number) {
       qc.invalidateQueries({ queryKey: customExpenseKeys.all(schoolId) });
       qc.invalidateQueries({ queryKey: reportKeys.all });
       qc.invalidateQueries({ queryKey: dashboardKeys.all });
-      toast.success("কলাম ও শিট তথ্য আপডেট হয়েছে");
+      toast.success(tl("কলাম ও শিট তথ্য আপডেট হয়েছে", "Sheet & columns updated"));
     },
     onError: (err) => {
-      toast.error(getApiErrorMessage(err, "Failed to update sheet columns"));
+      toast.error(
+        getApiErrorMessage(
+          err,
+          tl("শিটের কলাম আপডেট করা যায়নি", "Failed to update sheet columns"),
+        ),
+      );
     },
   });
 }
@@ -163,12 +176,17 @@ export function useDeleteCustomExpenseSheet(schoolId: number) {
       qc.invalidateQueries({ queryKey: dashboardKeys.all });
       toast.success(
         res.archived
-          ? `"${res.name}" আর্কাইভ করা হয়েছে`
-          : `"${res.name}" মুছে ফেলা হয়েছে`,
+          ? tl(`"${res.name}" আর্কাইভ করা হয়েছে`, `"${res.name}" archived`)
+          : tl(`"${res.name}" মুছে ফেলা হয়েছে`, `"${res.name}" deleted`),
       );
     },
     onError: (err) => {
-      toast.error(getApiErrorMessage(err, "Failed to delete sheet"));
+      toast.error(
+        getApiErrorMessage(
+          err,
+          tl("শিট মুছে ফেলা যায়নি", "Failed to delete sheet"),
+        ),
+      );
     },
   });
 }
@@ -186,10 +204,17 @@ export function useRestoreCustomExpenseSheet(schoolId: number) {
       qc.invalidateQueries({ queryKey: customExpenseKeys.all(schoolId) });
       qc.invalidateQueries({ queryKey: reportKeys.all });
       qc.invalidateQueries({ queryKey: dashboardKeys.all });
-      toast.success(`"${sheet.name}" পুনরুদ্ধার করা হয়েছে`);
+      toast.success(
+        tl(`"${sheet.name}" পুনরুদ্ধার করা হয়েছে`, `"${sheet.name}" restored`),
+      );
     },
     onError: (err) => {
-      toast.error(getApiErrorMessage(err, "Failed to restore sheet"));
+      toast.error(
+        getApiErrorMessage(
+          err,
+          tl("শিট পুনরুদ্ধার করা যায়নি", "Failed to restore sheet"),
+        ),
+      );
     },
   });
 }
@@ -214,10 +239,15 @@ export function useCreateCustomExpenseEntry(schoolId: number) {
       qc.invalidateQueries({ queryKey: customExpenseKeys.all(schoolId) });
       qc.invalidateQueries({ queryKey: reportKeys.all });
       qc.invalidateQueries({ queryKey: dashboardKeys.all });
-      toast.success("খরচ / বিল এন্ট্রি যুক্ত হয়েছে");
+      toast.success(tl("খরচ / বিল এন্ট্রি যুক্ত হয়েছে", "Expense entry added"));
     },
     onError: (err) => {
-      toast.error(getApiErrorMessage(err, "Failed to add expense entry"));
+      toast.error(
+        getApiErrorMessage(
+          err,
+          tl("খরচের এন্ট্রি যুক্ত করা যায়নি", "Failed to add expense entry"),
+        ),
+      );
     },
   });
 }
@@ -244,10 +274,15 @@ export function useUpdateCustomExpenseEntry(schoolId: number) {
       qc.invalidateQueries({ queryKey: customExpenseKeys.all(schoolId) });
       qc.invalidateQueries({ queryKey: reportKeys.all });
       qc.invalidateQueries({ queryKey: dashboardKeys.all });
-      toast.success("এন্ট্রি আপডেট হয়েছে");
+      toast.success(tl("এন্ট্রি আপডেট হয়েছে", "Expense entry updated"));
     },
     onError: (err) => {
-      toast.error(getApiErrorMessage(err, "Failed to update expense entry"));
+      toast.error(
+        getApiErrorMessage(
+          err,
+          tl("এন্ট্রি আপডেট করা যায়নি", "Failed to update expense entry"),
+        ),
+      );
     },
   });
 }
@@ -271,10 +306,15 @@ export function useDeleteCustomExpenseEntry(schoolId: number) {
       qc.invalidateQueries({ queryKey: customExpenseKeys.all(schoolId) });
       qc.invalidateQueries({ queryKey: reportKeys.all });
       qc.invalidateQueries({ queryKey: dashboardKeys.all });
-      toast.success("এন্ট্রি মুছে ফেলা হয়েছে");
+      toast.success(tl("এন্ট্রি মুছে ফেলা হয়েছে", "Expense entry deleted"));
     },
     onError: (err) => {
-      toast.error(getApiErrorMessage(err, "Failed to delete expense entry"));
+      toast.error(
+        getApiErrorMessage(
+          err,
+          tl("এন্ট্রি মুছে ফেলা যায়নি", "Failed to delete expense entry"),
+        ),
+      );
     },
   });
 }

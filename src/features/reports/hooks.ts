@@ -149,6 +149,7 @@ export interface DefaulterListRow {
   serial: number;
   studentId: number;
   studentCode: string;
+  isActive?: boolean;
   rollNumber: number | null;
   studentName: string;
   nameBangla: string | null;
@@ -439,6 +440,7 @@ export const useDefaulterListReport = (
     feeType?: "ALL" | FeeType;
     status?: "ALL_DUE" | "OVERDUE" | "PENDING" | "PARTIAL";
     search?: string;
+    includeInactive?: boolean;
   },
   enabled = true,
 ) => {
@@ -448,7 +450,21 @@ export const useDefaulterListReport = (
     queryFn: async () => {
       const res = await api.get<{ data: DefaulterListReport }>(
         `/schools/${schoolId}/reports/defaulters`,
-        { params },
+        {
+          params: {
+            ...(params?.classId ? { classId: params.classId } : {}),
+            ...(params?.sectionId ? { sectionId: params.sectionId } : {}),
+            ...(params?.academicYear
+              ? { academicYear: params.academicYear }
+              : {}),
+            ...(params?.feeType ? { feeType: params.feeType } : {}),
+            ...(params?.status ? { status: params.status } : {}),
+            ...(params?.search ? { search: params.search } : {}),
+            ...(params?.includeInactive !== undefined
+              ? { includeInactive: String(params.includeInactive) }
+              : {}),
+          },
+        },
       );
       return res.data.data;
     },

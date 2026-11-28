@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { dashboardKeys } from "@/features/dashboard/hooks";
 import { reportKeys } from "@/features/reports/hooks";
 import { api, getApiErrorMessage } from "@/lib/api";
+import { tl } from "@/providers/language-provider";
 import type {
   CreateOtherIncomeInput,
   IncomeCategoryFilter,
@@ -105,10 +106,15 @@ export function useCreateOtherIncome(schoolId: number) {
       qc.invalidateQueries({ queryKey: incomeKeys.all(schoolId) });
       qc.invalidateQueries({ queryKey: reportKeys.all });
       qc.invalidateQueries({ queryKey: dashboardKeys.all });
-      toast.success("অন্যান্য আয় যুক্ত হয়েছে");
+      toast.success(tl("অন্যান্য আয় যুক্ত হয়েছে", "Other income recorded"));
     },
     onError: (err) => {
-      toast.error(getApiErrorMessage(err, "Failed to record out-income entry"));
+      toast.error(
+        getApiErrorMessage(
+          err,
+          tl("আয়ের এন্ট্রি সংরক্ষণ করা যায়নি", "Failed to record out-income entry"),
+        ),
+      );
     },
   });
 }
@@ -132,10 +138,15 @@ export function useUpdateOtherIncome(schoolId: number) {
       qc.invalidateQueries({ queryKey: incomeKeys.all(schoolId) });
       qc.invalidateQueries({ queryKey: reportKeys.all });
       qc.invalidateQueries({ queryKey: dashboardKeys.all });
-      toast.success("অন্যান্য আয় আপডেট হয়েছে");
+      toast.success(tl("অন্যান্য আয় আপডেট হয়েছে", "Other income updated"));
     },
     onError: (err) => {
-      toast.error(getApiErrorMessage(err, "Failed to update out-income entry"));
+      toast.error(
+        getApiErrorMessage(
+          err,
+          tl("আয়ের এন্ট্রি আপডেট করা যায়নি", "Failed to update out-income entry"),
+        ),
+      );
     },
   });
 }
@@ -153,10 +164,15 @@ export function useDeleteOtherIncome(schoolId: number) {
       qc.invalidateQueries({ queryKey: incomeKeys.all(schoolId) });
       qc.invalidateQueries({ queryKey: reportKeys.all });
       qc.invalidateQueries({ queryKey: dashboardKeys.all });
-      toast.success("আয়ের এন্ট্রি মুছে ফেলা হয়েছে");
+      toast.success(tl("আয়ের এন্ট্রি মুছে ফেলা হয়েছে", "Income entry deleted"));
     },
     onError: (err) => {
-      toast.error(getApiErrorMessage(err, "Failed to delete out-income entry"));
+      toast.error(
+        getApiErrorMessage(
+          err,
+          tl("আয়ের এন্ট্রি মুছে ফেলা যায়নি", "Failed to delete out-income entry"),
+        ),
+      );
     },
   });
 }

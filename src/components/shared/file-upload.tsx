@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, Trash2, UploadCloud } from "lucide-react";
+import { FileText, Loader2, Trash2, UploadCloud } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,15 @@ import {
   useDeleteUploadedFile,
   useUploadFile,
 } from "@/features/uploads/hooks";
+import { useLanguage } from "@/providers/language-provider";
+
+export function isPdfAttachmentUrl(url?: string | null): boolean {
+  if (!url) return false;
+  const trimmed = url.trim().toLowerCase();
+  if (trimmed.startsWith("data:application/pdf")) return true;
+  if (trimmed.includes("/raw/upload/")) return true;
+  return /\.pdf(?:$|[?#])/i.test(trimmed);
+}
 
 interface FileUploadProps {
   category: UploadCategory;
@@ -24,14 +33,16 @@ interface FileUploadProps {
 
 export function FileUpload({
   category,
-  label = "Upload Image",
+  label,
   currentUrl,
   accept = "image/jpeg,image/png,image/webp",
-  maxSizeMb = 5,
+  maxSizeMb = 3,
   disabled = false,
   onUploaded,
   onRemoved,
 }: FileUploadProps) {
+  const { t } = useLanguage();
+  const resolvedLabel = label ?? t("ছবি আপলোড করুন", "Upload Image");
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(
     currentUrl ?? null,
@@ -50,7 +61,12 @@ export function FileUpload({
     if (!file) return;
 
     if (file.size > maxSizeMb * 1024 * 1024) {
-      toast.error(`File exceeds maximum size of ${maxSizeMb}MB`);
+      toast.error(
+        t(
+          `ফাইলের আকার সর্বোচ্চ ${maxSizeMb}MB-এর বেশি হতে পারবে না`,
+          `File exceeds maximum size of ${maxSizeMb}MB`,
+        ),
+      );
       return;
     }
 
@@ -84,17 +100,24 @@ export function FileUpload({
     onRemoved?.();
   };
 
+  const isPdf = isPdfAttachmentUrl(previewUrl);
+
   return (
     <div className="space-y-2">
-      <p className="text-sm font-medium">{label}</p>
+      <p className="text-sm font-medium">{resolvedLabel}</p>
       <div className="flex flex-wrap items-center gap-4 rounded-xl border border-dashed bg-muted/20 p-4">
-        {previewUrl && !previewUrl.endsWith(".pdf") ? (
+        {previewUrl && !isPdf ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={previewUrl}
-            alt={label}
+            alt={resolvedLabel}
             className="h-16 w-16 rounded-lg border object-cover"
           />
+        ) : previewUrl && isPdf ? (
+          <div className="flex h-16 w-16 flex-col items-center justify-center rounded-lg border bg-rose-50 text-rose-700">
+            <FileText className="h-5 w-5" />
+            <span className="mt-0.5 text-[10px] font-bold">PDF</span>
+          </div>
         ) : (
           <div className="flex h-16 w-16 items-center justify-center rounded-lg border bg-background text-muted-foreground">
             <UploadCloud className="h-6 w-6" />
@@ -103,8 +126,9 @@ export function FileUpload({
 
         <div className="flex-1 space-y-1">
           <p className="text-xs text-muted-foreground">
-            Allowed: JPEG, PNG, WEBP{accept.includes("pdf") ? ", PDF" : ""} •
-            Max {maxSizeMb}MB
+            {t("অনুমোদিত ফরম্যাট:", "Allowed:")} JPEG, PNG, WEBP
+            {accept.includes("pdf") ? ", PDF" : ""} •{" "}
+            {t(`সর্বোচ্চ ${maxSizeMb}MB`, `Max ${maxSizeMb}MB`)}
           </p>
           <div className="flex flex-wrap gap-2">
             <input
@@ -128,10 +152,10 @@ export function FileUpload({
                 <UploadCloud className="h-3.5 w-3.5" />
               )}
               {uploadMut.isPending
-                ? "Uploading..."
+                ? t("আপলোড হচ্ছে...", "Uploading...")
                 : previewUrl
-                  ? "Replace File"
-                  : "Choose File"}
+                  ? t("ফাইল পরিবর্তন করুন", "Replace File")
+                  : t("ফাইল নির্বাচন করুন", "Choose File")}
             </Button>
 
             {previewUrl && !disabled && (
@@ -144,7 +168,7 @@ export function FileUpload({
                 className="gap-1 text-destructive"
               >
                 <Trash2 className="h-3.5 w-3.5" />
-                Remove
+                {t("মুছুন", "Remove")}
               </Button>
             )}
           </div>

@@ -1,10 +1,18 @@
 import type { Metadata, Viewport } from "next";
+import { Noto_Sans_Bengali } from "next/font/google";
 import { Toaster } from "sonner";
 import { PwaRegister } from "@/components/pwa/pwa-register";
 import { AuthProvider } from "@/providers/auth-provider";
 import { LanguageProvider } from "@/providers/language-provider";
 import { QueryProvider } from "@/providers/query-provider";
 import "./globals.css";
+
+const notoSansBengali = Noto_Sans_Bengali({
+  subsets: ["bengali", "latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-bengali",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "MadrasaOS — School Management System",
@@ -37,8 +45,12 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="bn" suppressHydrationWarning className="h-full antialiased">
-      <body className="h-full">
+    <html
+      lang="bn"
+      suppressHydrationWarning
+      className={`${notoSansBengali.variable} h-full antialiased`}
+    >
+      <body className={`${notoSansBengali.className} h-full`}>
         <LanguageProvider>
           <QueryProvider>
             <AuthProvider>{children}</AuthProvider>

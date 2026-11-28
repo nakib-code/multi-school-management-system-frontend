@@ -85,6 +85,13 @@ const SOURCE_LABEL_SUGGESTIONS: Array<[string, string]> = [
   ["অন্যান্য আয়", "Other Income"],
 ];
 
+const INCOME_CATEGORY_I18N: Record<UnifiedIncomeCategory, [string, string]> = {
+  MONTHLY_FEE: ["ছাত্রদের মাসিক ফি", "Monthly Student Fees"],
+  ADMISSION_FEE: ["ছাত্রদের অ্যাডমিশন ফি", "Admission Fees"],
+  OTHER_STUDENT_FEE: ["অন্যান্য ছাত্র ফি", "Other Student Fees"],
+  OTHER_INCOME: ["অন্যান্য আয় / অনুদান", "Other Income / Donations"],
+};
+
 const CATEGORY_BADGE_CLASS: Record<UnifiedIncomeCategory, string> = {
   MONTHLY_FEE: "border-emerald-200 bg-emerald-50 text-emerald-700",
   ADMISSION_FEE: "border-blue-200 bg-blue-50 text-blue-700",
@@ -194,26 +201,42 @@ export function IncomeWorkspace() {
       ? `${chart?.effectiveStartDate ?? startDate} ${t("থেকে", "to")} ${chart?.effectiveEndDate ?? endDate}`
       : formatMonthLong(billingMonth, lang);
 
-  const resetModalForm = () => {
+  const [saveMode, setSaveMode] = useState<"close" | "another" | "print">(
+    "close",
+  );
+
+  const getCategoryLabel = (
+    cat: UnifiedIncomeCategory,
+    fallback?: string,
+  ): string => {
+    const pair = INCOME_CATEGORY_I18N[cat];
+    return pair ? t(pair[0], pair[1]) : (fallback ?? cat);
+  };
+
+  const resetModalForm = (preserveContext = false) => {
     setEditingRow(null);
-    setSourceLabel("");
+    if (!preserveContext) {
+      setSourceLabel("");
+      const today = getTodayDhakaDate();
+      setIncomeDate(
+        today.startsWith(billingMonth) ? today : `${billingMonth}-01`,
+      );
+      setPaymentMethod("CASH");
+    }
     setTitle("");
     setAmount("");
-    const today = getTodayDhakaDate();
-    setIncomeDate(
-      today.startsWith(billingMonth) ? today : `${billingMonth}-01`,
-    );
-    setPaymentMethod("CASH");
     setReferenceNo("");
     setNotes("");
   };
 
   const openCreateModal = () => {
-    resetModalForm();
+    setSaveMode("close");
+    resetModalForm(false);
     setModalOpen(true);
   };
 
   const openEditModal = (row: UnifiedIncomeRow) => {
+    setSaveMode("close");
     setEditingRow(row);
     setSourceLabel(row.sourceLabel ?? row.sourceOrStudent);
     setTitle(row.title);
@@ -231,34 +254,43 @@ export function IncomeWorkspace() {
 
   const closeModal = () => {
     setModalOpen(false);
-    resetModalForm();
+    setSaveMode("close");
+    resetModalForm(false);
   };
 
-  const handleSubmitOtherIncome = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitOtherIncome = async (mode: "close" | "another" | "print") => {
     const trimmedSource = sourceLabel.trim();
     const trimmedTitle = title.trim();
     const amountNum = Number(amount);
 
     if (!trimmedSource) {
-      toast.error("আয়ের উৎস লিখুন (যেমন: দান / অনুদান)");
+      toast.error(
+        t(
+          "আয়ের উৎস লিখুন (যেমন: দান / অনুদান)",
+          "Enter an income source (e.g. Donation / Grant)",
+        ),
+      );
       return;
     }
     if (!trimmedTitle) {
-      toast.error("আয়ের বিবরণ / শিরোনাম লিখুন");
+      toast.error(
+        t("আয়ের বিবরণ / শিরোনাম লিখুন", "Enter an income description / title"),
+      );
       return;
     }
     if (!Number.isFinite(amountNum) || amountNum <= 0) {
-      toast.error("সঠিক টাকার পরিমাণ লিখুন");
+      toast.error(t("সঠিক টাকার পরিমাণ লিখুন", "Enter a valid positive amount"));
       return;
     }
 
+    setSaveMode(mode);
     try {
+      const resolvedDate = incomeDate.trim() || getTodayDhakaDate();
       const payload = {
         sourceLabel: trimmedSource,
         title: trimmedTitle,
         amount: amountNum,
-        incomeDate: incomeDate.trim() || getTodayDhakaDate(),
+        incomeDate: resolvedDate,
         paymentMethod,
         referenceNo: referenceNo.trim() || null,
         notes: notes.trim() || null,
@@ -272,16 +304,51 @@ export function IncomeWorkspace() {
         if (res.billingMonth !== billingMonth) {
           setBillingMonth(res.billingMonth);
         }
+        closeModal();
       } else {
         const res = await createMut.mutateAsync(payload);
         if (res.billingMonth !== billingMonth) {
           setBillingMonth(res.billingMonth);
         }
+        if (mode === "another") {
+          resetModalForm(true);
+        } else if (mode === "print") {
+          const newReceiptRow: UnifiedIncomeRow = {
+            id: `manual-${res.id}`,
+            serial: 0,
+            entryId: res.id,
+            sourceType: "MANUAL_INCOME",
+            category: "OTHER_INCOME",
+            categoryLabel: getCategoryLabel("OTHER_INCOME"),
+            date: resolvedDate,
+            billingMonth: res.billingMonth,
+            feeBillingMonth: null,
+            title: trimmedTitle,
+            sourceOrStudent: trimmedSource,
+            sourceLabel: trimmedSource,
+            amount: amountNum,
+            paymentMethod,
+            receiptNo: res.receiptNo ?? null,
+            referenceNo: payload.referenceNo,
+            notes: payload.notes,
+            recordedBy: user?.name ?? null,
+          };
+          closeModal();
+          setReceiptRow(newReceiptRow);
+        } else {
+          closeModal();
+        }
       }
-      closeModal();
     } catch {
       // Handled via mutation toast
+    } finally {
+      setSaveMode("close");
     }
+  };
+
+  const handleSubmitOtherIncome = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitOtherIncome("close");
   };
 
   const handleConfirmDelete = async () => {
@@ -297,7 +364,10 @@ export function IncomeWorkspace() {
   if (!schoolId) {
     return (
       <div className="rounded-xl border p-6 text-sm text-muted-foreground">
-        Your account is not associated with a school.
+        {t(
+          "আপনার অ্যাকাউন্ট কোনো প্রতিষ্ঠানের সাথে সংযুক্ত নয়।",
+          "Your account is not associated with a school.",
+        )}
       </div>
     );
   }
@@ -410,7 +480,10 @@ export function IncomeWorkspace() {
             <Input
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="ছাত্রের নাম, উৎস, রশিদ নং, TrxID বা বিবরণ খুঁজুন..."
+              placeholder={t(
+                "ছাত্রের নাম, উৎস, রশিদ নং, TrxID বা বিবরণ খুঁজুন...",
+                "Search student name, source, receipt no, TrxID or details...",
+              )}
               className="h-9 pl-8 text-sm"
             />
           </div>
@@ -418,8 +491,8 @@ export function IncomeWorkspace() {
             type="date"
             value={startDate}
             onChange={(e) => setStartDate(e.target.value)}
-            aria-label="Filter start date"
-            title="শুরুর তারিখ (যেকোনো তারিখ)"
+            aria-label={t("শুরুর তারিখ", "Filter start date")}
+            title={t("শুরুর তারিখ (যেকোনো তারিখ)", "Start date (optional)")}
             className="h-9 text-xs"
           />
           <div className="flex items-center gap-1.5">
@@ -427,8 +500,8 @@ export function IncomeWorkspace() {
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              aria-label="Filter end date"
-              title="শেষ তারিখ (যেকোনো তারিখ)"
+              aria-label={t("শেষ তারিখ", "Filter end date")}
+              title={t("শেষ তারিখ (যেকোনো তারিখ)", "End date (optional)")}
               className="h-9 text-xs"
             />
             {hasSubFilters && (
@@ -441,7 +514,7 @@ export function IncomeWorkspace() {
                   setEndDate("");
                   setSearchInput("");
                 }}
-                title="ফিল্টার রিসেট করুন"
+                title={t("ফিল্টার রিসেট করুন", "Reset filters")}
                 className="h-9 w-9 shrink-0"
               >
                 <X className="h-4 w-4" />
@@ -453,12 +526,17 @@ export function IncomeWorkspace() {
 
       {/* Main Content */}
       {chartQuery.isLoading ? (
-        <LoadingState message="আয়ের হিসাব ও মাসিক চার্ট লোড হচ্ছে..." />
+        <LoadingState
+          message={t(
+            "আয়ের হিসাব ও মাসিক চার্ট লোড হচ্ছে...",
+            "Loading income ledger & monthly chart...",
+          )}
+        />
       ) : chartQuery.isError || !chart ? (
         <ErrorState
           message={getApiErrorMessage(
             chartQuery.error,
-            "Failed to load unified income data",
+            t("আয়ের তথ্য লোড করা যায়নি", "Failed to load unified income data"),
           )}
           onRetry={() => void chartQuery.refetch()}
         />
@@ -469,10 +547,14 @@ export function IncomeWorkspace() {
             {(debouncedSearch || category !== "ALL") && (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50/70 px-3.5 py-2 text-xs text-amber-900">
                 <span>
-                  সক্রিয় ফিল্টার ({activeCategoryLabel}
-                  {debouncedSearch ? ` • খোঁজ: "${debouncedSearch}"` : ""}) —
-                  ফিল্টারকৃত মোট: <strong>{formatBDT(displayedTotal)}</strong> (
-                  {rows.length}টি রেকর্ড) | সম্পূর্ণ সময়কালের মোট:{" "}
+                  {t("সক্রিয় ফিল্টার", "Active filter")} ({activeCategoryLabel}
+                  {debouncedSearch
+                    ? ` • ${t("খোঁজ", "Search")}: "${debouncedSearch}"`
+                    : ""}
+                  ) — {t("ফিল্টারকৃত মোট", "Filtered total")}:{" "}
+                  <strong>{formatBDT(displayedTotal)}</strong> (
+                  {t(`${rows.length}টি রেকর্ড`, `${rows.length} records`)}) |{" "}
+                  {t("সম্পূর্ণ সময়কালের মোট", "Full period total")}:{" "}
                   <strong>{formatBDT(chart.grandTotal)}</strong>
                 </span>
               </div>
@@ -563,7 +645,9 @@ export function IncomeWorkspace() {
               toolbarExtra={
                 <span className="inline-flex items-center gap-1.5 rounded-lg border bg-muted/40 px-3 py-1.5 text-xs font-medium text-muted-foreground">
                   <BarChart3 className="h-3.5 w-3.5 text-emerald-600" />
-                  {chart.hasActiveFilters ? "ফিল্টারকৃত মোট:" : "সর্বমোট:"}{" "}
+                  {chart.hasActiveFilters
+                    ? t("ফিল্টারকৃত মোট:", "Filtered Total:")
+                    : t("সর্বমোট:", "Grand Total:")}{" "}
                   <strong className="text-foreground">
                     {formatBDT(displayedTotal)}
                   </strong>
@@ -572,37 +656,40 @@ export function IncomeWorkspace() {
               csvExport={{
                 filename: `income-report-${category.toLowerCase()}-${startDate || billingMonth}${endDate ? `-to-${endDate}` : ""}`,
                 headers: [
-                  "Serial",
-                  "Date",
-                  "Receipt No",
-                  "Category",
-                  "Source / Student",
-                  "Title",
-                  "Fee Billing Month",
-                  "Payment Method",
-                  "Reference / TrxID",
-                  "Notes",
-                  "Recorded By",
-                  "Amount (BDT)",
+                  t("ক্রমিক", "Serial"),
+                  t("তারিখ", "Date"),
+                  t("রশিদ নং", "Receipt No"),
+                  t("ক্যাটাগরি", "Category"),
+                  t("উৎস / শিক্ষার্থী", "Source / Student"),
+                  t("বিবরণ", "Title"),
+                  t("বিল মাস", "Fee Billing Month"),
+                  t("মাধ্যম", "Payment Method"),
+                  t("রেফারেন্স / TrxID", "Reference / TrxID"),
+                  t("মন্তব্য", "Notes"),
+                  t("লিপিবদ্ধকারী", "Recorded By"),
+                  t("টাকা (৳)", "Amount (BDT)"),
                 ],
                 rows: [
                   ...rows.map((r) => [
                     r.serial,
                     r.date,
                     r.receiptNo ?? "",
-                    r.categoryLabel,
+                    getCategoryLabel(r.category, r.categoryLabel),
                     r.sourceOrStudent,
                     r.title,
                     r.feeBillingMonth ?? "",
-                    r.paymentMethod,
+                    (() => {
+                      const pair = PAYMENT_METHOD_LABELS[r.paymentMethod];
+                      return pair ? t(pair[0], pair[1]) : r.paymentMethod;
+                    })(),
                     r.referenceNo ?? "",
                     r.notes ?? "",
                     r.recordedBy ?? "",
                     r.amount,
                   ]),
                   [
-                    "TOTAL",
-                    `${rows.length} entries`,
+                    t("সর্বমোট", "TOTAL"),
+                    t(`${rows.length}টি এন্ট্রি`, `${rows.length} entries`),
                     "",
                     activeCategoryLabel,
                     "",
@@ -620,7 +707,7 @@ export function IncomeWorkspace() {
                 <div className="grid gap-3 text-xs sm:grid-cols-5">
                   <div>
                     <span className="text-muted-foreground">
-                      সময়কালের মাসিক ফি
+                      {t("সময়কালের মাসিক ফি", "Period Monthly Fees")}
                     </span>
                     <p className="text-sm font-bold">
                       {formatBDT(chart.monthlyFeeTotal)}
@@ -628,20 +715,24 @@ export function IncomeWorkspace() {
                   </div>
                   <div>
                     <span className="text-muted-foreground">
-                      সময়কালের অ্যাডমিশন ফি
+                      {t("সময়কালের অ্যাডমিশন ফি", "Period Admission Fees")}
                     </span>
                     <p className="text-sm font-bold text-blue-700">
                       {formatBDT(chart.admissionFeeTotal)}
                     </p>
                   </div>
                   <div>
-                    <span className="text-muted-foreground">অন্যান্য ছাত্র ফি</span>
+                    <span className="text-muted-foreground">
+                      {t("অন্যান্য ছাত্র ফি", "Other Student Fees")}
+                    </span>
                     <p className="text-sm font-bold text-violet-700">
                       {formatBDT(chart.otherStudentFeeTotal)}
                     </p>
                   </div>
                   <div>
-                    <span className="text-muted-foreground">অন্যান্য আয়</span>
+                    <span className="text-muted-foreground">
+                      {t("অন্যান্য আয়", "Other Income")}
+                    </span>
                     <p className="text-sm font-bold text-amber-700">
                       {formatBDT(chart.otherIncomeTotal)}
                     </p>
@@ -649,8 +740,8 @@ export function IncomeWorkspace() {
                   <div>
                     <span className="text-muted-foreground">
                       {chart.hasActiveFilters
-                        ? "ফিল্টারকৃত প্রদর্শিত মোট"
-                        : "সর্বমোট আয় (Grand Total)"}
+                        ? t("ফিল্টারকৃত প্রদর্শিত মোট", "Filtered Displayed Total")
+                        : t("সর্বমোট আয়", "Grand Total Income")}
                     </span>
                     <p className="text-base font-bold text-emerald-700">
                       {formatBDT(displayedTotal)}
@@ -666,10 +757,12 @@ export function IncomeWorkspace() {
                     <div className="mb-3 flex items-center justify-between gap-2">
                       <div>
                         <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                          তারিখভিত্তিক আয়ের চার্ট — {periodRangeLabel}
+                          {t("তারিখভিত্তিক আয়ের চার্ট", "Daily Income Chart")} —{" "}
+                          {periodRangeLabel}
                         </h4>
                         <p className="text-[11px] text-muted-foreground">
-                          প্রতিদিনের মোট আয় ({activeCategoryLabel}) • সর্বোচ্চ:{" "}
+                          {t("প্রতিদিনের মোট আয়", "Daily total income")} (
+                          {activeCategoryLabel}) • {t("সর্বোচ্চ", "Peak")}:{" "}
                           {formatBDT(maxDailyIncome)}
                         </p>
                       </div>
@@ -680,7 +773,10 @@ export function IncomeWorkspace() {
 
                     {maxDailyIncome <= 0 ? (
                       <div className="flex h-32 items-center justify-center rounded-lg border border-dashed text-xs text-muted-foreground">
-                        এই সময়কালে কোনো আয় পাওয়া যায়নি।
+                        {t(
+                          "এই সময়কালে কোনো আয় পাওয়া যায়নি।",
+                          "No income recorded for this period.",
+                        )}
                       </div>
                     ) : (
                       <div className="overflow-x-auto pb-1">
@@ -699,7 +795,7 @@ export function IncomeWorkspace() {
                               <div
                                 key={pt.date}
                                 className="group relative flex h-full flex-1 flex-col items-center justify-end"
-                                title={`${pt.date}: ${formatBDT(pt.totalAmount)} (${pt.count} এন্ট্রি)`}
+                                title={`${pt.date}: ${formatBDT(pt.totalAmount)} (${t(`${pt.count}টি এন্ট্রি`, `${pt.count} entries`)})`}
                               >
                                 {pt.totalAmount > 0 && (
                                   <span className="print-show-value mb-1 hidden text-[8px] font-semibold text-emerald-700 group-hover:block">
@@ -735,13 +831,18 @@ export function IncomeWorkspace() {
                   {/* Category Breakdown Bars */}
                   <div className="rounded-xl border bg-muted/10 p-4">
                     <h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                      ক্যাটাগরি অনুযায়ী আয় (সময়কাল %)
+                      {t(
+                        "ক্যাটাগরি অনুযায়ী আয় (সময়কাল %)",
+                        "Income by Category (Period %)",
+                      )}
                     </h4>
                     <div className="space-y-3">
                       {chart.byCategory.map((item) => (
                         <div key={item.category} className="space-y-1">
                           <div className="flex items-center justify-between text-xs">
-                            <span className="font-medium">{item.label}</span>
+                            <span className="font-medium">
+                              {getCategoryLabel(item.category, item.label)}
+                            </span>
                             <span className="font-semibold">
                               {formatBDT(item.amount)}{" "}
                               <span className="text-[11px] font-normal text-muted-foreground">
@@ -795,7 +896,10 @@ export function IncomeWorkspace() {
                             colSpan={8}
                             className="px-3 py-8 text-center text-muted-foreground"
                           >
-                            এই ফিল্টারে কোনো আয়ের রেকর্ড পাওয়া যায়নি।
+                            {t(
+                              "এই ফিল্টারে কোনো আয়ের রেকর্ড পাওয়া যায়নি।",
+                              "No income records found for these filters.",
+                            )}
                           </td>
                         </tr>
                       ) : (
@@ -816,7 +920,10 @@ export function IncomeWorkspace() {
                               <span
                                 className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold ${CATEGORY_BADGE_CLASS[row.category]}`}
                               >
-                                {row.categoryLabel}
+                                {getCategoryLabel(
+                                  row.category,
+                                  row.categoryLabel,
+                                )}
                               </span>
                             </td>
                             <td className="px-3 py-2 font-medium">
@@ -827,14 +934,15 @@ export function IncomeWorkspace() {
                                 <span>{row.title}</span>
                                 {row.feeBillingMonth && (
                                   <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-                                    বিল মাস: {row.feeBillingMonth}
+                                    {t("বিল মাস:", "Billing Month:")}{" "}
+                                    {row.feeBillingMonth}
                                   </span>
                                 )}
                               </div>
                               {(row.referenceNo || row.notes) && (
                                 <div className="text-[10px] text-muted-foreground">
                                   {row.referenceNo
-                                    ? `Ref: ${row.referenceNo}`
+                                    ? `${t("রেফ", "Ref")}: ${row.referenceNo}`
                                     : ""}
                                   {row.referenceNo && row.notes ? " • " : ""}
                                   {row.notes ?? ""}
@@ -862,7 +970,10 @@ export function IncomeWorkspace() {
                                     variant="ghost"
                                     onClick={() => setReceiptRow(row)}
                                     className="h-7 w-7 p-0 text-emerald-700"
-                                    title="মানি / অনুদান রশিদ প্রিন্ট"
+                                    title={t(
+                                      "মানি / অনুদান রশিদ প্রিন্ট",
+                                      "Print money / donation receipt",
+                                    )}
                                   >
                                     <Printer className="h-3.5 w-3.5" />
                                   </Button>
@@ -872,7 +983,10 @@ export function IncomeWorkspace() {
                                     variant="ghost"
                                     onClick={() => openEditModal(row)}
                                     className="h-7 w-7 p-0"
-                                    title="Edit manual income"
+                                    title={t(
+                                      "আয়ের এন্ট্রি এডিট করুন",
+                                      "Edit manual income",
+                                    )}
                                   >
                                     <Pencil className="h-3.5 w-3.5" />
                                   </Button>
@@ -883,7 +997,10 @@ export function IncomeWorkspace() {
                                       variant="ghost"
                                       onClick={() => setDeleteTarget(row)}
                                       className="h-7 w-7 p-0 text-destructive hover:text-destructive"
-                                      title="Delete manual income (Admin only)"
+                                      title={t(
+                                        "আয়ের এন্ট্রি মুছুন (শুধু অ্যাডমিন)",
+                                        "Delete manual income (Admin only)",
+                                      )}
                                     >
                                       <Trash2 className="h-3.5 w-3.5" />
                                     </Button>
@@ -891,7 +1008,7 @@ export function IncomeWorkspace() {
                                 </div>
                               ) : (
                                 <span className="text-[10px] text-muted-foreground">
-                                  অটো সিঙ্ক
+                                  {t("অটো সিঙ্ক", "Auto Sync")}
                                 </span>
                               )}
                             </td>
@@ -906,7 +1023,10 @@ export function IncomeWorkspace() {
                             colSpan={6}
                             className="px-3 py-2.5 text-right uppercase"
                           >
-                            মোট ({rows.length}টি রেকর্ড)
+                            {t(
+                              `মোট (${rows.length}টি রেকর্ড)`,
+                              `Total (${rows.length} records)`,
+                            )}
                           </td>
                           <td className="whitespace-nowrap px-3 py-2.5 text-right text-sm font-bold text-emerald-700">
                             {formatBDT(displayedTotal)}
@@ -1065,15 +1185,42 @@ export function IncomeWorkspace() {
             />
           </div>
 
-          <div className="flex justify-end gap-2 border-t pt-3">
+          <div className="flex flex-wrap justify-end gap-2 border-t pt-3">
             <Button type="button" variant="outline" onClick={closeModal}>
               {t("বাতিল", "Cancel")}
             </Button>
+            {!editingRow && (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={createMut.isPending}
+                  onClick={() => void submitOtherIncome("another")}
+                >
+                  {createMut.isPending && saveMode === "another"
+                    ? t("সংরক্ষণ হচ্ছে...", "Saving...")
+                    : t("সংরক্ষণ ও আরেকটি যোগ করুন", "Save & Add Another")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={createMut.isPending}
+                  onClick={() => void submitOtherIncome("print")}
+                  className="gap-1.5"
+                >
+                  <Printer className="h-3.5 w-3.5" />
+                  {createMut.isPending && saveMode === "print"
+                    ? t("সংরক্ষণ হচ্ছে...", "Saving...")
+                    : t("সংরক্ষণ ও রিসিট প্রিন্ট", "Save & Print Receipt")}
+                </Button>
+              </>
+            )}
             <Button
               type="submit"
               disabled={createMut.isPending || updateMut.isPending}
             >
-              {createMut.isPending || updateMut.isPending
+              {(createMut.isPending && saveMode === "close") ||
+              updateMut.isPending
                 ? t("সংরক্ষণ হচ্ছে...", "Saving...")
                 : editingRow
                   ? t("আপডেট করুন", "Update")
