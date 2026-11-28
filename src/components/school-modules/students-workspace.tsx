@@ -179,19 +179,17 @@ export function StudentsWorkspace() {
           : {}),
       });
 
+      const guardianPassword =
+        res.guardian?.temporaryPassword ?? res.guardian?.defaultPassword;
       if (res.guardian?.isExistingGuardian) {
         toast.info(
           `Linked to existing guardian ${res.guardian.name} (${res.guardian.phone})`,
         );
-      } else if (
-        res.guardian &&
-        (res.guardian.temporaryPassword || res.guardian.defaultPassword)
-      ) {
+      } else if (res.guardian && guardianPassword) {
         setGuardianCredentials({
           name: res.guardian.name,
           phone: res.guardian.phone,
-          temporaryPassword:
-            res.guardian.temporaryPassword ?? res.guardian.defaultPassword!,
+          temporaryPassword: guardianPassword,
           studentName: admitForm.studentName.trim(),
         });
       }

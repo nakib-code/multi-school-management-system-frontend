@@ -34,6 +34,7 @@ export default function GuardianChildProfilePage() {
       schoolId={schoolId}
       student={data}
       canEdit={true}
+      canEditConcession={false}
       backHref="/dashboard/guardian"
     />
   );

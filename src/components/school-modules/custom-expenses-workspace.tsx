@@ -153,6 +153,11 @@ const nextClientId = () => {
   return `field_${draftCounter}_${Date.now()}`;
 };
 
+const isPdfAttachmentUrl = (url: string): boolean =>
+  /\.pdf($|[?#])/i.test(url) ||
+  /^data:application\/pdf/i.test(url) ||
+  /\/raw\/upload\//i.test(url);
+
 const formatDynamicCellValue = (
   val: string | number | null | undefined,
   fieldType: CustomExpenseFieldType,
@@ -1706,12 +1711,20 @@ function CustomExpensesWorkspaceInner() {
         {previewAttachment && (
           <div className="space-y-3">
             <div className="overflow-hidden rounded-lg border bg-muted/20 p-2 text-center">
-              {/* biome-ignore lint/performance/noImgElement: direct preview of uploaded bill image */}
-              <img
-                src={previewAttachment.url}
-                alt="Bill voucher attachment"
-                className="mx-auto max-h-[65vh] rounded object-contain"
-              />
+              {isPdfAttachmentUrl(previewAttachment.url) ? (
+                <iframe
+                  src={previewAttachment.url}
+                  title="Bill voucher PDF preview"
+                  className="h-[65vh] w-full rounded border bg-white"
+                />
+              ) : (
+                // biome-ignore lint/performance/noImgElement: direct preview of uploaded bill image
+                <img
+                  src={previewAttachment.url}
+                  alt="Bill voucher attachment"
+                  className="mx-auto max-h-[65vh] rounded object-contain"
+                />
+              )}
             </div>
             <div className="flex justify-end gap-2">
               <a

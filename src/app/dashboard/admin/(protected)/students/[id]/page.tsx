@@ -34,6 +34,7 @@ export default function AdminStudentProfilePage() {
       schoolId={schoolId}
       student={data}
       canEdit={user?.role === "ADMIN" || user?.role === "MANAGER"}
+      canEditConcession={user?.role === "ADMIN"}
       backHref={
         user?.role === "MANAGER"
           ? "/dashboard/manager/students"

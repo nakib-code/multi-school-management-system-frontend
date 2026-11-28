@@ -43,6 +43,7 @@ interface StudentProfileViewProps {
   schoolId: number;
   student: StudentRecord;
   canEdit?: boolean;
+  canEditConcession?: boolean;
   backHref?: string;
 }
 
@@ -62,6 +63,7 @@ export function StudentProfileView({
   schoolId,
   student,
   canEdit = false,
+  canEditConcession = false,
   backHref,
 }: StudentProfileViewProps) {
   const [tab, setTab] = useState<ProfileTab>("identity");
@@ -139,22 +141,33 @@ export function StudentProfileView({
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canEdit) return;
+    const {
+      concessionType,
+      concessionMode,
+      concessionValue,
+      concessionReason,
+      ...baseForm
+    } = form;
     const payload: UpdateStudentInput = {
-      ...form,
-      concessionType: form.concessionType || null,
-      concessionMode: form.concessionType
-        ? (form.concessionMode ?? "PERCENTAGE")
-        : null,
-      concessionValue:
-        form.concessionType &&
-        form.concessionValue !== null &&
-        form.concessionValue !== undefined &&
-        Number.isFinite(Number(form.concessionValue))
-          ? Number(form.concessionValue)
-          : null,
-      concessionReason: form.concessionType
-        ? form.concessionReason?.trim() || null
-        : null,
+      ...baseForm,
+      ...(canEditConcession
+        ? {
+            concessionType: concessionType || null,
+            concessionMode: concessionType
+              ? (concessionMode ?? "PERCENTAGE")
+              : null,
+            concessionValue:
+              concessionType &&
+              concessionValue !== null &&
+              concessionValue !== undefined &&
+              Number.isFinite(Number(concessionValue))
+                ? Number(concessionValue)
+                : null,
+            concessionReason: concessionType
+              ? concessionReason?.trim() || null
+              : null,
+          }
+        : {}),
     };
     await updateMut.mutateAsync({ id: student.id, payload });
   };
@@ -186,7 +199,7 @@ export function StudentProfileView({
       <div className="flex flex-col gap-4 rounded-2xl border bg-card p-6 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-4">
           {student.studentPhotoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
+            // biome-ignore lint/performance/noImgElement: direct student photo preview
             <img
               src={student.studentPhotoUrl}
               alt={student.firstName}
@@ -409,100 +422,111 @@ export function StudentProfileView({
               />
             </Field>
 
-            <div className="mt-2 rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-4 sm:col-span-2 lg:col-span-3">
-              <div className="mb-3">
-                <h3 className="text-sm font-semibold text-emerald-900">
-                  বৃত্তি / এতিম / লিল্লাহ ছাড় (Fee Concession Profile)
-                </h3>
-                <p className="text-xs text-muted-foreground">
-                  Set an automatic fee discount applied whenever new monthly or
-                  other fees are generated for this student.
-                </p>
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <Field label="Concession Category (ছাড়ের ধরন)">
-                  <select
-                    disabled={!canEdit}
-                    value={form.concessionType ?? ""}
-                    onChange={(e) => {
-                      const val = (e.target.value ||
-                        null) as StudentConcessionType | null;
-                      setForm((prev) => ({
-                        ...prev,
-                        concessionType: val,
-                        concessionMode: val
-                          ? (prev.concessionMode ?? "PERCENTAGE")
-                          : null,
-                        concessionValue: val
-                          ? (prev.concessionValue ??
-                            (val === "ORPHAN" || val === "LILLAH" ? 100 : 25))
-                          : null,
-                      }));
-                    }}
-                    className="h-9 w-full rounded-md border bg-background px-3 text-sm disabled:opacity-70"
+            {canEditConcession && (
+              <div className="mt-2 rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-4 sm:col-span-2 lg:col-span-3">
+                <div className="mb-3">
+                  <h3 className="text-sm font-semibold text-emerald-900">
+                    বৃত্তি / এতিম / লিল্লাহ ছাড় (Fee Concession Profile)
+                  </h3>
+                  <p className="text-xs text-muted-foreground">
+                    Set an automatic fee discount applied whenever new monthly
+                    or other fees are generated for this student.
+                  </p>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <Field label="Concession Category (ছাড়ের ধরন)">
+                    <select
+                      disabled={!canEdit || !canEditConcession}
+                      value={form.concessionType ?? ""}
+                      onChange={(e) => {
+                        const val = (e.target.value ||
+                          null) as StudentConcessionType | null;
+                        setForm((prev) => ({
+                          ...prev,
+                          concessionType: val,
+                          concessionMode: val
+                            ? (prev.concessionMode ?? "PERCENTAGE")
+                            : null,
+                          concessionValue: val
+                            ? (prev.concessionValue ??
+                              (val === "ORPHAN" || val === "LILLAH" ? 100 : 25))
+                            : null,
+                        }));
+                      }}
+                      className="h-9 w-full rounded-md border bg-background px-3 text-sm disabled:opacity-70"
+                    >
+                      <option value="">None (কোনো ছাড় নেই)</option>
+                      <option value="ORPHAN">এতিম (Orphan)</option>
+                      <option value="LILLAH">লিল্লাহ (Lillah)</option>
+                      <option value="SIBLING">ভাই-বোন (Sibling)</option>
+                      <option value="SCHOLARSHIP">বৃত্তি (Scholarship)</option>
+                      <option value="CUSTOM">বিশেষ ছাড় (Custom)</option>
+                    </select>
+                  </Field>
+                  <Field label="Discount Mode">
+                    <select
+                      disabled={
+                        !canEdit || !canEditConcession || !form.concessionType
+                      }
+                      value={form.concessionMode ?? "PERCENTAGE"}
+                      onChange={(e) =>
+                        setField(
+                          "concessionMode",
+                          e.target.value as DiscountMode,
+                        )
+                      }
+                      className="h-9 w-full rounded-md border bg-background px-3 text-sm disabled:opacity-60"
+                    >
+                      <option value="PERCENTAGE">Percentage (%)</option>
+                      <option value="FIXED">Fixed Amount (৳)</option>
+                    </select>
+                  </Field>
+                  <Field
+                    label={
+                      form.concessionMode === "FIXED"
+                        ? "Discount Amount (৳)"
+                        : "Discount Percent (%)"
+                    }
                   >
-                    <option value="">None (কোনো ছাড় নেই)</option>
-                    <option value="ORPHAN">এতিম (Orphan)</option>
-                    <option value="LILLAH">লিল্লাহ (Lillah)</option>
-                    <option value="SIBLING">ভাই-বোন (Sibling)</option>
-                    <option value="SCHOLARSHIP">বৃত্তি (Scholarship)</option>
-                    <option value="CUSTOM">বিশেষ ছাড় (Custom)</option>
-                  </select>
-                </Field>
-                <Field label="Discount Mode">
-                  <select
-                    disabled={!canEdit || !form.concessionType}
-                    value={form.concessionMode ?? "PERCENTAGE"}
-                    onChange={(e) =>
-                      setField("concessionMode", e.target.value as DiscountMode)
-                    }
-                    className="h-9 w-full rounded-md border bg-background px-3 text-sm disabled:opacity-60"
-                  >
-                    <option value="PERCENTAGE">Percentage (%)</option>
-                    <option value="FIXED">Fixed Amount (৳)</option>
-                  </select>
-                </Field>
-                <Field
-                  label={
-                    form.concessionMode === "FIXED"
-                      ? "Discount Amount (৳)"
-                      : "Discount Percent (%)"
-                  }
-                >
-                  <Input
-                    type="number"
-                    min={0}
-                    max={form.concessionMode === "FIXED" ? 999999 : 100}
-                    step="0.01"
-                    disabled={!canEdit || !form.concessionType}
-                    value={
-                      form.concessionValue != null
-                        ? String(form.concessionValue)
-                        : ""
-                    }
-                    onChange={(e) =>
-                      setField(
-                        "concessionValue",
-                        e.target.value === "" ? null : Number(e.target.value),
-                      )
-                    }
-                    placeholder={
-                      form.concessionMode === "FIXED" ? "e.g. 500" : "e.g. 50"
-                    }
-                  />
-                </Field>
-                <Field label="Approval / Reason Note">
-                  <Input
-                    disabled={!canEdit || !form.concessionType}
-                    value={form.concessionReason ?? ""}
-                    onChange={(e) =>
-                      setField("concessionReason", e.target.value)
-                    }
-                    placeholder="যেমন: মুহতামিম অনুমোদিত এতিম ছাড়"
-                  />
-                </Field>
+                    <Input
+                      type="number"
+                      min={0}
+                      max={form.concessionMode === "FIXED" ? 999999 : 100}
+                      step="0.01"
+                      disabled={
+                        !canEdit || !canEditConcession || !form.concessionType
+                      }
+                      value={
+                        form.concessionValue != null
+                          ? String(form.concessionValue)
+                          : ""
+                      }
+                      onChange={(e) =>
+                        setField(
+                          "concessionValue",
+                          e.target.value === "" ? null : Number(e.target.value),
+                        )
+                      }
+                      placeholder={
+                        form.concessionMode === "FIXED" ? "e.g. 500" : "e.g. 50"
+                      }
+                    />
+                  </Field>
+                  <Field label="Approval / Reason Note">
+                    <Input
+                      disabled={
+                        !canEdit || !canEditConcession || !form.concessionType
+                      }
+                      value={form.concessionReason ?? ""}
+                      onChange={(e) =>
+                        setField("concessionReason", e.target.value)
+                      }
+                      placeholder="যেমন: মুহতামিম অনুমোদিত এতিম ছাড়"
+                    />
+                  </Field>
+                </div>
               </div>
-            </div>
+            )}
           </div>
         )}
 

@@ -619,10 +619,13 @@ export function FeesWorkspace() {
   const handleUpdateFee = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editFee) return;
+    const hadExistingWaiver = Number(editFee.waivedAmount ?? 0) > 0;
     const parsedWaived =
       editFeeForm.waivedAmount.trim() !== ""
         ? Number(editFeeForm.waivedAmount)
-        : undefined;
+        : hadExistingWaiver && editFeeForm.status !== "WAIVED"
+          ? 0
+          : undefined;
     try {
       await updateFeeMut.mutateAsync({
         id: editFee.id,
@@ -1823,7 +1826,7 @@ export function FeesWorkspace() {
               <Label>Amount (BDT)</Label>
               <Input
                 type="number"
-                min={1}
+                min={0}
                 step="0.01"
                 required
                 value={editFeeForm.amount}
